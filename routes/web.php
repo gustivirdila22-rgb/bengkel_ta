@@ -12,6 +12,9 @@ use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\JasaServisController;
 use App\Http\Controllers\KategoriJasaController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\KategoriSparepartController;
+use App\Http\Controllers\MerekSparepartController;
+use App\Http\Controllers\LokasiStokController;
 
 // ========================================
 // HALAMAN UTAMA
@@ -150,6 +153,75 @@ Route::middleware('auth')->group(function () {
     ->name('supplier.edit');
     Route::put('/supplier/{supplier}', [SupplierController::class, 'update'])
         ->name('supplier.update');
+    
+    // KATEGORI SPAREPART
+    Route::get('/kategori-sparepart', [KategoriSparepartController::class, 'index'])
+        ->name('kategori-sparepart.index');
+
+    Route::post('/kategori-sparepart', [KategoriSparepartController::class, 'store'])
+        ->name('kategori-sparepart.store');
+
+    Route::put('/kategori-sparepart/{kategoriSparepart}', [KategoriSparepartController::class, 'update'])
+        ->name('kategori-sparepart.update');
+
+    Route::patch('/kategori-sparepart/{kategoriSparepart}/status', [KategoriSparepartController::class, 'toggleStatus'])
+        ->name('kategori-sparepart.status');
+
+    Route::delete('/kategori-sparepart/{kategoriSparepart}', [KategoriSparepartController::class, 'destroy'])
+        ->name('kategori-sparepart.destroy');
+    Route::get('/merek-sparepart', [MerekSparepartController::class, 'index'])
+    ->name('merek-sparepart.index');
+
+    Route::post('/merek-sparepart', [MerekSparepartController::class, 'store'])
+        ->name('merek-sparepart.store');
+
+    Route::put('/merek-sparepart/{merekSparepart}', [MerekSparepartController::class, 'update'])
+        ->name('merek-sparepart.update');
+
+    Route::patch('/merek-sparepart/{merekSparepart}/status', [MerekSparepartController::class, 'toggleStatus'])
+        ->name('merek-sparepart.status');
+
+    Route::delete('/merek-sparepart/{merekSparepart}', [MerekSparepartController::class, 'destroy'])
+        ->name('merek-sparepart.destroy');
+
+    // LOKASI STOK
+    Route::get('/lokasi-stok', [LokasiStokController::class, 'index'])
+        ->name('lokasi-stok.index');
+
+    Route::post('/lokasi-stok', [LokasiStokController::class, 'store'])
+        ->name('lokasi-stok.store');
+
+    Route::put('/lokasi-stok/{lokasiStok}', [LokasiStokController::class, 'update'])
+        ->name('lokasi-stok.update');
+
+    Route::patch('/lokasi-stok/{lokasiStok}/status', [LokasiStokController::class, 'toggleStatus'])
+        ->name('lokasi-stok.status');
+
+    Route::delete('/lokasi-stok/{lokasiStok}', [LokasiStokController::class, 'destroy'])
+        ->name('lokasi-stok.destroy');
+    // LAPORAN
+    Route::prefix('laporan')->name('laporan.')->group(function () {
+        Route::get('/', function () {
+            return Inertia::render('Laporan/Index');
+        })->name('index');
+
+        Route::get('/penjualan', function () {
+            return Inertia::render('Laporan/Penjualan');
+        })->name('penjualan');
+
+        Route::get('/pembelian', function () {
+            return Inertia::render('Laporan/Pembelian');
+        })->name('pembelian');
+
+        Route::get('/laba-rugi', function () {
+            return Inertia::render('Laporan/LabaRugi');
+        })->name('laba-rugi');
+
+        Route::get('/stok', function () {
+            return Inertia::render('Laporan/Stok');
+        })->name('stok');
+    });
+
 
 });
 

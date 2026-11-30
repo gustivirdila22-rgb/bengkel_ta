@@ -13,7 +13,7 @@ const isReferensiOpen = ref(false);
 const referensiMenus = [
   { name: 'Kategori Sparepart', href: '/kategori-sparepart' },
   { name: 'Satuan Sparepart', href: '/satuan-sparepart' },
-  { name: 'Merk Sparepart', href: '/merk-sparepart' },
+  { name: 'Merek Sparepart', href: '/merek-sparepart' },
   { name: 'Lokasi Stok', href: '/lokasi-stok' },
   { name: 'Merk Kendaraan', href: '/merk-kendaraan' },
   { name: 'Kategori Biaya', href: '/kategori-biaya' },
