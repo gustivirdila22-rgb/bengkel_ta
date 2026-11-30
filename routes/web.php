@@ -18,6 +18,7 @@ use App\Http\Controllers\LokasiStokController;
 use App\Http\Controllers\SatuanSparepartController;
 use App\Http\Controllers\SparepartController;
 use App\Http\Controllers\MerkKendaraanController;
+use App\Http\Controllers\KategoriBiayaController;
 
 
 // ========================================
@@ -243,6 +244,22 @@ Route::middleware('auth')->group(function () {
 
     Route::delete('/lokasi-stok/{lokasiStok}', [LokasiStokController::class, 'destroy'])
         ->name('lokasi-stok.destroy');
+    
+    Route::get('/kategori-biaya', [KategoriBiayaController::class, 'index'])
+        ->name('kategori-biaya.index');
+
+    Route::post('/kategori-biaya', [KategoriBiayaController::class, 'store'])
+        ->name('kategori-biaya.store');
+
+    Route::put('/kategori-biaya/{kategoriBiaya}', [KategoriBiayaController::class, 'update'])
+        ->name('kategori-biaya.update');
+
+    Route::patch('/kategori-biaya/{kategoriBiaya}/status', [KategoriBiayaController::class, 'toggleStatus'])
+        ->name('kategori-biaya.status');
+
+    Route::delete('/kategori-biaya/{kategoriBiaya}', [KategoriBiayaController::class, 'destroy'])
+        ->name('kategori-biaya.destroy');
+
 
 
     // ========================================

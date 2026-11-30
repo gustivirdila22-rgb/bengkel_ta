@@ -18,7 +18,7 @@ const referensiMenus = [
   { name: 'Merek Sparepart', href: '/merek-sparepart' },
   { name: 'Lokasi Stok', href: '/lokasi-stok' },
   { name: 'Merk Kendaraan', href: '/merk-kendaraan' },
-  { name: 'Pembelian', href: '/pembelian', icon: 'cart' },
+  { name: 'Kategori Biaya', href: '/kategori-biaya' },
 ];
 
 const moduls = [
