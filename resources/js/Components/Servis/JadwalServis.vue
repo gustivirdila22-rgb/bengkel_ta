@@ -1,6 +1,8 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import DeleteConfirmation from '@/Components/DeleteConfirmation.vue'
+import { notify } from '@/notification'
 import {
     Search,
     Plus,
@@ -24,6 +26,7 @@ const activeFilter = ref('Semua')
 const selectedDate = ref('2026-11-16')
 const currentMonth = ref(new Date(2026, 10, 1))
 const selectedSchedule = ref(null)
+const scheduleAkanDihapus = ref(null)
 const showForm = ref(false)
 
 const filters = ['Semua', 'Terjadwal', 'Selesai', 'Terlewat']
@@ -240,7 +243,7 @@ const saveSchedule = () => {
         !newSchedule.value.service.trim() ||
         !newSchedule.value.date
     ) {
-        alert('Lengkapi data pelanggan, kendaraan, jenis servis, dan tanggal.')
+        notify('Lengkapi data pelanggan, kendaraan, jenis servis, dan tanggal.', 'error')
         return
     }
 
@@ -272,6 +275,7 @@ const saveSchedule = () => {
 
     showForm.value = false
     activeFilter.value = 'Semua'
+    notify('Jadwal servis berhasil ditambahkan.')
 }
 
 const changeStatus = (item, status) => {
@@ -280,17 +284,35 @@ const changeStatus = (item, status) => {
 }
 
 const deleteSchedule = item => {
-    if (!confirm('Yakin ingin menghapus jadwal servis ini?')) return
+    scheduleAkanDihapus.value = item
+}
+
+const confirmDeleteSchedule = () => {
+    const schedule = scheduleAkanDihapus.value
+
+    if (!schedule) return
 
     schedules.value = schedules.value.filter(
-        schedule => schedule.id !== item.id
+        item => item.id !== schedule.id
     )
 
     selectedSchedule.value = null
+    scheduleAkanDihapus.value = null
+    notify('Jadwal servis berhasil dihapus.')
 }
 </script>
 
 <template>
+    <DeleteConfirmation
+        :show="Boolean(scheduleAkanDihapus)"
+        title="Hapus jadwal servis?"
+        :message="scheduleAkanDihapus
+            ? `Yakin ingin menghapus jadwal ${scheduleAkanDihapus.service}? Tindakan ini tidak dapat dibatalkan.`
+            : ''"
+        @confirm="confirmDeleteSchedule"
+        @cancel="scheduleAkanDihapus = null"
+    />
+
     <div class="space-y-6">
         <!-- Header -->
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -1,8 +1,9 @@
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
-import { X } from 'lucide-vue-next'
+import { Download, FileText, Plus, Upload, X } from 'lucide-vue-next'
 
 import RingkasanJasaServis from '@/Components/JasaServis/RingkasanJasaServis.vue'
 import TabJasaServis from '@/Components/JasaServis/TabJasaServis.vue'
@@ -33,10 +34,6 @@ const props = defineProps({
             kategoriDipakai: 0,
         }),
     },
-    flash: {
-        type: Object,
-        default: () => ({}),
-    },
 })
 
 const activeTab = ref('daftar')
@@ -46,6 +43,10 @@ const showModalKategori = ref(false)
 const kategoriDiedit = ref(null)
 const notification = ref(null)
 let notificationTimeout
+
+const tambahJasa = () => {
+    router.visit('/jasa-servis/create')
+}
 
 const tampilkanNotifikasi = ({ type, message }) => {
     notification.value = { type, message }
@@ -62,19 +63,6 @@ const tutupNotifikasi = () => {
 }
 
 onBeforeUnmount(tutupNotifikasi)
-
-const tampilkanFlashSukses = (message) => {
-    if (message) {
-        tampilkanNotifikasi({
-            type: 'success',
-            message,
-        })
-    }
-}
-
-onMounted(() => tampilkanFlashSukses(props.flash?.success))
-
-watch(() => props.flash?.success, tampilkanFlashSukses)
 
 // TAMBAH KATEGORI
 const tambahKategori = () => {
@@ -118,6 +106,64 @@ const tutupModalKategori = () => {
                 </button>
             </div>
         </Teleport>
+
+        <div class="mb-4 flex justify-end gap-2">
+            <template v-if="activeTab !== 'paling-laku'">
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                    <Download :size="17" />
+                    Download Excel
+                </button>
+
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                    <Upload :size="17" />
+                    Upload Excel
+                </button>
+            </template>
+
+            <button
+                v-if="activeTab === 'kategori'"
+                type="button"
+                @click="tambahKategori"
+                class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            >
+                <Plus :size="18" />
+                Tambah Kategori
+            </button>
+
+            <template v-if="activeTab === 'paling-laku'">
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                    <Download :size="17" />
+                    Download Excel
+                </button>
+
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                    <FileText :size="17" />
+                    Simpan PDF
+                </button>
+            </template>
+
+            <button
+                v-if="activeTab === 'daftar'"
+                type="button"
+                @click="tambahJasa"
+                class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            >
+                <Plus :size="18" />
+                Tambah Jasa Servis
+            </button>
+        </div>
 
         <!-- RINGKASAN -->
         <RingkasanJasaServis
@@ -177,7 +223,6 @@ const tutupModalKategori = () => {
             v-else-if="activeTab === 'kategori'"
             :kategori-jasa="props.kategoriJasa"
             :jasa-servis="props.jasaServis"
-            @tambah="tambahKategori"
             @edit="editKategori"
         />
 

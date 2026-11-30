@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import Sidebar from '@/Components/Sidebar.vue';
 import Header from '@/Components/Header.vue';
+import NotificationToast from '@/Components/NotificationToast.vue';
 
 const pageTitles = {
   Beranda: 'Beranda',
@@ -22,6 +23,7 @@ const pageTitle = computed(() => pageTitles[page.component] ?? 'Bengkelin');
 <template>
   <div class="flex min-h-screen bg-[#f6f7f9] text-slate-800">
     <Head :title="pageTitle" />
+    <NotificationToast />
 
     <!-- Sidebar di Kiri -->
     <Sidebar />

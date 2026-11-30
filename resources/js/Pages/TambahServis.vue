@@ -3,6 +3,7 @@
 import AppLayout from '@/Layouts/AppLayout.vue'
 import { Link } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
+import { notify } from '@/notification'
 import {
     ArrowLeft,
     Search,
@@ -151,11 +152,11 @@ const setServisBerikutnya = (bulan) => {
 // AKSI
 const simpanServis = () => {
     if (!pelanggan.value || !kendaraan.value || !kmMasuk.value) {
-        alert('Pelanggan, kendaraan, dan KM saat masuk wajib diisi.')
+        notify('Pelanggan, kendaraan, dan KM saat masuk wajib diisi.', 'error')
         return
     }
 
-    alert('Form berhasil disiapkan. Penyimpanan database akan dibuat pada tahap backend.')
+    notify('Penyimpanan servis belum tersedia.', 'info')
 }
 
 const pratinjau = () => {

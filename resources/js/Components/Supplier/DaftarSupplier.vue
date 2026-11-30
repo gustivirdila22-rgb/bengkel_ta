@@ -2,6 +2,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
+import DeleteConfirmation from '@/Components/DeleteConfirmation.vue'
+import { notify } from '@/notification'
 import {
     Search,
     ChevronRight,
@@ -49,6 +51,16 @@ const supplierTerbuka = ref(null)
 const menuAksi = ref(null)
 const modalDetail = ref(null)
 const kolomTerbuka = ref(false)
+const supplierAkanDihapus = ref(null)
+const sedangMenghapus = ref(false)
+
+const pesanKonfirmasiHapus = computed(() => {
+    const supplier = supplierAkanDihapus.value
+
+    return supplier
+        ? `Yakin ingin menghapus supplier "${supplier.nama}"? Tindakan ini tidak dapat dibatalkan.`
+        : ''
+})
 
 const kolom = ref([
     { id: 'kode', label: 'Kode', tampil: true },
@@ -103,14 +115,42 @@ const ubahSupplier = (item) => {
 
 // HAPUS SUPPLIER
 const hapusSupplier = (item) => {
-    if (!confirm(`Yakin ingin menghapus ${item.nama}?`)) return
+    supplierAkanDihapus.value = item
+    menuAksi.value = null
+}
 
-    router.delete(`/supplier/${item.id}`, {
+const batalkanHapusSupplier = () => {
+    if (sedangMenghapus.value) return
+    supplierAkanDihapus.value = null
+}
+
+const konfirmasiHapusSupplier = () => {
+    const supplier = supplierAkanDihapus.value
+
+    if (!supplier || sedangMenghapus.value) return
+
+    router.delete(`/supplier/${supplier.id}`, {
         preserveScroll: true,
+        onStart: () => {
+            sedangMenghapus.value = true
+        },
         onSuccess: () => {
             menuAksi.value = null
             supplierTerbuka.value = null
             modalDetail.value = null
+            supplierAkanDihapus.value = null
+        },
+        onError: (errors) => {
+            supplierAkanDihapus.value = null
+            notify(
+                errors.delete
+                    ?? Object.values(errors).find(error => typeof error === 'string')
+                    ?? 'Supplier gagal dihapus. Silakan coba lagi.',
+                'error',
+            )
+        },
+        onFinish: () => {
+            sedangMenghapus.value = false
         },
     })
 }
@@ -123,6 +163,15 @@ const tampilkanDetail = (item) => {
 </script>
 
 <template>
+    <DeleteConfirmation
+        :show="Boolean(supplierAkanDihapus)"
+        title="Hapus supplier?"
+        :message="pesanKonfirmasiHapus"
+        :processing="sedangMenghapus"
+        @confirm="konfirmasiHapusSupplier"
+        @cancel="batalkanHapusSupplier"
+    />
+
     <div class="space-y-5">
 
         <!-- TOOLBAR -->

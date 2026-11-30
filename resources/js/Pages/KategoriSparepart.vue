@@ -3,6 +3,8 @@
 import { ref, computed } from 'vue'
 import { Head, router, useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import DeleteConfirmation from '@/Components/DeleteConfirmation.vue'
+import { notify } from '@/notification'
 import {
     Search,
     Plus,
@@ -58,6 +60,16 @@ const itemMenuAktif = ref(null)
 const posisiMenu = ref({
     top: 0,
     right: 0,
+})
+const kategoriAkanDihapus = ref(null)
+const sedangMenghapus = ref(false)
+
+const pesanKonfirmasiHapus = computed(() => {
+    const kategori = kategoriAkanDihapus.value
+
+    return kategori
+        ? `Yakin ingin menghapus kategori "${kategori.nama_kategori}"? Tindakan ini tidak dapat dibatalkan.`
+        : ''
 })
 
 const form = useForm({
@@ -204,9 +216,10 @@ const ubahStatus = (item) => {
         {
             preserveScroll: true,
             onError: (errors) => {
-                alert(
+                notify(
                     errors.status ||
-                    'Status kategori gagal diubah.'
+                    'Status kategori gagal diubah.',
+                    'error',
                 )
             },
         }
@@ -218,25 +231,41 @@ const ubahStatus = (item) => {
 
 // HAPUS KATEGORI
 const hapusKategori = (item) => {
-    const yakin = confirm(
-        `Yakin ingin menghapus kategori "${item.nama_kategori}"?`
-    )
-
-    if (!yakin) return
-
-    router.delete(`/kategori-sparepart/${item.id}`, {
-        preserveScroll: true,
-
-        onError: (errors) => {
-            alert(
-                errors.delete ||
-                'Kategori gagal dihapus.'
-            )
-        },
-    })
-
+    kategoriAkanDihapus.value = item
     menuTerbuka.value = null
     itemMenuAktif.value = null
+}
+
+const batalkanHapusKategori = () => {
+    if (sedangMenghapus.value) return
+    kategoriAkanDihapus.value = null
+}
+
+const konfirmasiHapusKategori = () => {
+    const kategori = kategoriAkanDihapus.value
+
+    if (!kategori || sedangMenghapus.value) return
+
+    router.delete(`/kategori-sparepart/${kategori.id}`, {
+        preserveScroll: true,
+        onStart: () => {
+            sedangMenghapus.value = true
+        },
+        onSuccess: () => {
+            kategoriAkanDihapus.value = null
+        },
+        onError: (errors) => {
+            kategoriAkanDihapus.value = null
+            notify(
+                errors.delete ||
+                'Kategori gagal dihapus.',
+                'error',
+            )
+        },
+        onFinish: () => {
+            sedangMenghapus.value = false
+        },
+    })
 }
 
 // DOWNLOAD CSV
@@ -281,6 +310,14 @@ const downloadCSV = () => {
 </script>
 
 <template>
+    <DeleteConfirmation
+        :show="Boolean(kategoriAkanDihapus)"
+        title="Hapus kategori sparepart?"
+        :message="pesanKonfirmasiHapus"
+        :processing="sedangMenghapus"
+        @confirm="konfirmasiHapusKategori"
+        @cancel="batalkanHapusKategori"
+    />
     <Head title="Kategori Sparepart" />
 
     <div class="min-h-screen bg-[#f6f8fb] p-5">

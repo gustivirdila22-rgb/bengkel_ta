@@ -1,6 +1,7 @@
 
 <script setup>
 import { ref, computed } from 'vue';
+import { notify } from '@/notification';
 
 const emit = defineEmits(['change-tab']);
 
@@ -230,7 +231,7 @@ const terapkanPeriode = () => {
     }
 
     if (periodeMulai.value > periodeAkhir.value) {
-        alert('Tanggal awal tidak boleh melebihi tanggal akhir.');
+        notify('Tanggal awal tidak boleh melebihi tanggal akhir.', 'error');
         return;
     }
 

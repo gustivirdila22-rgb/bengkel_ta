@@ -3,7 +3,6 @@
 import { ref, computed } from 'vue'
 import {
     Search,
-    Plus,
     Pencil,
     Trash2,
     Tags,
@@ -24,7 +23,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
-    'tambah',
     'edit',
     'hapus',
 ])
@@ -115,15 +113,6 @@ const jumlahJasa = (kategoriId) => {
                         Kelola pengelompokan pekerjaan servis bengkel.
                     </p>
                 </div>
-
-                <button
-                    type="button"
-                    @click="emit('tambah')"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-                >
-                    <Plus :size="17" />
-                    Tambah Kategori
-                </button>
 
             </div>
 

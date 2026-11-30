@@ -3,6 +3,8 @@
 import { ref, computed } from 'vue'
 import { Head, router, useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import DeleteConfirmation from '@/Components/DeleteConfirmation.vue'
+import { notify } from '@/notification'
 import {
     Search,
     Plus,
@@ -50,6 +52,16 @@ const menuTerbuka = ref(null)
 const itemMenuAktif = ref(null)
 const posisiMenu = ref({ top: 0, right: 0 })
 const pesanError = ref('')
+const merekAkanDihapus = ref(null)
+const sedangMenghapus = ref(false)
+
+const pesanKonfirmasiHapus = computed(() => {
+    const merek = merekAkanDihapus.value
+
+    return merek
+        ? `Yakin ingin menghapus merek "${merek.nama_merek}"? Tindakan ini tidak dapat dibatalkan.`
+        : ''
+})
 
 const form = useForm({
     nama_merek: '',
@@ -221,7 +233,7 @@ const ubahStatus = (item) => {
         {
             preserveScroll: true,
             onError: (errors) => {
-                alert(errors.status || 'Status merek gagal diubah.')
+                notify(errors.status || 'Status merek gagal diubah.', 'error')
             },
         }
     )
@@ -229,21 +241,36 @@ const ubahStatus = (item) => {
 
 // HAPUS MEREK
 const hapusMerek = (item) => {
-    const yakin = confirm(
-        `Yakin ingin menghapus merek "${item.nama_merek}"?`
-    )
+    merekAkanDihapus.value = item
+    tutupMenu()
+}
 
-    if (!yakin) return
+const batalkanHapusMerek = () => {
+    if (sedangMenghapus.value) return
+    merekAkanDihapus.value = null
+}
 
-    router.delete(`/merek-sparepart/${item.id}`, {
+const konfirmasiHapusMerek = () => {
+    const merek = merekAkanDihapus.value
+
+    if (!merek || sedangMenghapus.value) return
+
+    router.delete(`/merek-sparepart/${merek.id}`, {
         preserveScroll: true,
-
+        onStart: () => {
+            sedangMenghapus.value = true
+        },
+        onSuccess: () => {
+            merekAkanDihapus.value = null
+        },
         onError: (errors) => {
-            alert(errors.delete || 'Merek gagal dihapus.')
+            merekAkanDihapus.value = null
+            notify(errors.delete || 'Merek gagal dihapus.', 'error')
+        },
+        onFinish: () => {
+            sedangMenghapus.value = false
         },
     })
-
-    tutupMenu()
 }
 
 // DOWNLOAD CSV
@@ -286,6 +313,14 @@ const downloadCSV = () => {
 </script>
 
 <template>
+    <DeleteConfirmation
+        :show="Boolean(merekAkanDihapus)"
+        title="Hapus merek sparepart?"
+        :message="pesanKonfirmasiHapus"
+        :processing="sedangMenghapus"
+        @confirm="konfirmasiHapusMerek"
+        @cancel="batalkanHapusMerek"
+    />
     <Head title="Merek Sparepart" />
 
     <div class="min-h-screen bg-[#f6f8fb] p-5">

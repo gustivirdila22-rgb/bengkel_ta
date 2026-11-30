@@ -3,6 +3,8 @@
 import { ref, computed } from 'vue'
 import { Head, router, useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import DeleteConfirmation from '@/Components/DeleteConfirmation.vue'
+import { notify } from '@/notification'
 import {
     Search,
     Plus,
@@ -51,6 +53,16 @@ const menuTerbuka = ref(null)
 const itemMenuAktif = ref(null)
 const posisiMenu = ref({ top: 0, right: 0 })
 const pesanError = ref('')
+const lokasiAkanDihapus = ref(null)
+const sedangMenghapus = ref(false)
+
+const pesanKonfirmasiHapus = computed(() => {
+    const lokasi = lokasiAkanDihapus.value
+
+    return lokasi
+        ? `Yakin ingin menghapus lokasi "${lokasi.nama_lokasi}"? Tindakan ini tidak dapat dibatalkan.`
+        : ''
+})
 
 const form = useForm({
     nama_lokasi: '',
@@ -222,7 +234,7 @@ const ubahStatus = (item) => {
         {
             preserveScroll: true,
             onError: (errors) => {
-                alert(errors.status || 'Status lokasi gagal diubah.')
+                notify(errors.status || 'Status lokasi gagal diubah.', 'error')
             },
         }
     )
@@ -232,21 +244,36 @@ const ubahStatus = (item) => {
 
 // HAPUS LOKASI
 const hapusLokasi = (item) => {
-    const yakin = confirm(
-        `Yakin ingin menghapus lokasi "${item.nama_lokasi}"?`
-    )
+    lokasiAkanDihapus.value = item
+    tutupMenu()
+}
 
-    if (!yakin) return
+const batalkanHapusLokasi = () => {
+    if (sedangMenghapus.value) return
+    lokasiAkanDihapus.value = null
+}
 
-    router.delete(`/lokasi-stok/${item.id}`, {
+const konfirmasiHapusLokasi = () => {
+    const lokasi = lokasiAkanDihapus.value
+
+    if (!lokasi || sedangMenghapus.value) return
+
+    router.delete(`/lokasi-stok/${lokasi.id}`, {
         preserveScroll: true,
-
+        onStart: () => {
+            sedangMenghapus.value = true
+        },
+        onSuccess: () => {
+            lokasiAkanDihapus.value = null
+        },
         onError: (errors) => {
-            alert(errors.delete || 'Lokasi gagal dihapus.')
+            lokasiAkanDihapus.value = null
+            notify(errors.delete || 'Lokasi gagal dihapus.', 'error')
+        },
+        onFinish: () => {
+            sedangMenghapus.value = false
         },
     })
-
-    tutupMenu()
 }
 
 // DOWNLOAD CSV
@@ -289,6 +316,14 @@ const downloadCSV = () => {
 </script>
 
 <template>
+    <DeleteConfirmation
+        :show="Boolean(lokasiAkanDihapus)"
+        title="Hapus lokasi stok?"
+        :message="pesanKonfirmasiHapus"
+        :processing="sedangMenghapus"
+        @confirm="konfirmasiHapusLokasi"
+        @cancel="batalkanHapusLokasi"
+    />
     <Head title="Lokasi Stok" />
 
     <div class="min-h-screen bg-[#f6f8fb] p-5">

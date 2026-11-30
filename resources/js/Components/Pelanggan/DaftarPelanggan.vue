@@ -132,10 +132,6 @@ const konfirmasiHapusPelanggan = () => {
         },
         onSuccess: () => {
             pelangganAkanDihapus.value = null
-            emit('notify', {
-                type: 'success',
-                message: 'Pelanggan berhasil dihapus.',
-            })
         },
         onError: (errors) => {
             pelangganAkanDihapus.value = null

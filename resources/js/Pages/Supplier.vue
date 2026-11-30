@@ -3,6 +3,7 @@
 import { ref } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import { notify } from '@/notification'
 
 import {
     FileDown,
@@ -57,7 +58,7 @@ const tambahSupplier = () => {
 }
 
 const downloadExcel = () => {
-    alert('Fitur download Excel akan kita buat berikutnya.')
+    notify('Fitur download Excel belum tersedia.', 'info')
     dokumenTerbuka.value = false
 }
 
@@ -71,17 +72,17 @@ const pilihFileExcel = (event) => {
 
     if (!file) return
 
-    alert(`File ${file.name} berhasil dipilih. Fitur upload akan kita buat berikutnya.`)
+    notify(`File ${file.name} dipilih. Fitur upload belum tersedia.`, 'info')
 
     event.target.value = ''
 }
 
 const catatUtangLama = () => {
-    alert('Form catat utang lama akan dibuat berikutnya.')
+    notify('Form catat utang lama belum tersedia.', 'info')
 }
 
 const bayarSupplier = () => {
-    alert('Form pembayaran supplier akan dibuat berikutnya.')
+    notify('Form pembayaran supplier belum tersedia.', 'info')
 }
 </script>
 

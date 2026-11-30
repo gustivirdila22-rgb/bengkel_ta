@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { notify } from '@/notification'
 
 const emit = defineEmits([
     'menu-change',
@@ -97,15 +98,15 @@ const pindahMenu = (menu) => {
 }
 
 const downloadExcel = () => {
-    alert('Download Excel')
+    notify('Fitur download Excel belum tersedia.', 'info')
 }
 
 const uploadExcel = () => {
-    alert('Upload Excel')
+    notify('Fitur upload Excel belum tersedia.', 'info')
 }
 
 const terapkanSemua = () => {
-    alert('Saran berhasil diterapkan')
+    notify('Penerapan saran belum tersedia.', 'info')
 }
 </script>
 

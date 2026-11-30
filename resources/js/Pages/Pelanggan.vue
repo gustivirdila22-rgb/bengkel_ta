@@ -135,10 +135,6 @@ const simpanPelanggan = () => {
                 formPelanggan.reset()
                 formPelanggan.aktif = true
                 formPelanggan.tingkat_harga = 'Umum'
-                tampilkanNotifikasi({
-                    type: 'success',
-                    message: 'Pelanggan berhasil diperbarui.',
-                })
             },
         })
     } else {
@@ -150,10 +146,6 @@ const simpanPelanggan = () => {
                 formPelanggan.reset()
                 formPelanggan.aktif = true
                 formPelanggan.tingkat_harga = 'Umum'
-                tampilkanNotifikasi({
-                    type: 'success',
-                    message: 'Pelanggan berhasil ditambahkan.',
-                })
             },
         })
     }
@@ -174,10 +166,6 @@ const simpanKendaraan = () => {
             showModalKendaraan.value = false
             formKendaraan.reset()
             formKendaraan.clearErrors()
-            tampilkanNotifikasi({
-                type: 'success',
-                message: 'Kendaraan berhasil ditambahkan.',
-            })
         },
     })
 }
