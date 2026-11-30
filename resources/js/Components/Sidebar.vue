@@ -1,14 +1,16 @@
-
 <script setup>
-import { ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { Link, usePage, router } from '@inertiajs/vue3';
+
+const page = usePage();
 
 const isCollapsed = ref(false);
-const activeMenu = ref('Beranda');
 const selectedModul = ref('Operasional');
 const isModulOpen = ref(false);
 
 const isReferensiOpen = ref(false);
+const menuContainerRef = ref(null);
+const SCROLL_STORAGE_KEY = 'bengkelin_sidebar_scroll_top';
 
 const referensiMenus = [
   { name: 'Kategori Sparepart', href: '/kategori-sparepart' },
@@ -42,6 +44,73 @@ const operasionalMenus = [
   { name: 'Mekanik', href: '/mekanik', icon: 'mechanic' },
   { name: 'Supplier', href: '/supplier', icon: 'truck' },
 ];
+
+const currentPath = computed(() => (page.url || '').split('?')[0]);
+
+const isMenuActive = (href) => {
+  const current = currentPath.value;
+  if (!href || !current) return false;
+  return current === href || current.startsWith(href.endsWith('/') ? href : `${href}/`);
+};
+
+const isReferensiItemActive = (href) => isMenuActive(href);
+
+const hasActiveReferensi = computed(() =>
+  referensiMenus.some((item) => isReferensiItemActive(item.href))
+);
+
+const saveMenuScroll = () => {
+  if (!menuContainerRef.value) return;
+  sessionStorage.setItem(SCROLL_STORAGE_KEY, String(menuContainerRef.value.scrollTop));
+};
+
+const restoreMenuScroll = async () => {
+  await nextTick();
+  requestAnimationFrame(() => {
+    if (!menuContainerRef.value) return;
+    const saved = sessionStorage.getItem(SCROLL_STORAGE_KEY);
+    if (saved !== null) {
+      menuContainerRef.value.scrollTop = Number(saved);
+    }
+  });
+};
+
+let removeBeforeListener = null;
+let removeFinishListener = null;
+
+watch(
+  hasActiveReferensi,
+  (active) => {
+    if (active) {
+      isReferensiOpen.value = true;
+      restoreMenuScroll();
+    }
+  },
+  { immediate: true }
+);
+
+watch(
+  () => page.url,
+  () => {
+    restoreMenuScroll();
+  }
+);
+
+onMounted(() => {
+  restoreMenuScroll();
+  removeBeforeListener = router.on('before', () => {
+    saveMenuScroll();
+  });
+  removeFinishListener = router.on('finish', () => {
+    restoreMenuScroll();
+  });
+});
+
+onBeforeUnmount(() => {
+  saveMenuScroll();
+  if (typeof removeBeforeListener === 'function') removeBeforeListener();
+  if (typeof removeFinishListener === 'function') removeFinishListener();
+});
 </script>
 
 <template>
@@ -63,12 +132,16 @@ const operasionalMenus = [
       fill="currentColor"
     >
       <path
-        d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
+        d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c-.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
       />
     </svg>
 
     <!-- Bagian Atas & Menu -->
-    <div class="relative z-10 p-4 space-y-5 flex-1 min-h-0 overflow-y-auto">
+    <div
+      ref="menuContainerRef"
+      @scroll="saveMenuScroll"
+      class="relative z-10 p-4 space-y-5 flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
 
       <!-- Header Logo -->
       <div class="flex items-center justify-between pt-1">
@@ -212,10 +285,10 @@ const operasionalMenus = [
       <div>
         <Link
           href="/dashboard"
-          @click="activeMenu = 'Beranda'"
+          @click="saveMenuScroll()"
           :class="[
             'flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition',
-            activeMenu === 'Beranda'
+            isMenuActive('/dashboard')
               ? 'bg-emerald-500/15 text-white border border-emerald-500/30'
               : 'text-slate-300 hover:bg-white/5 hover:text-white'
           ]"
@@ -237,13 +310,13 @@ const operasionalMenus = [
         </p>
 
         <Link
-          v-for="item in transaksiMenus"
-          :key="item.name"
+          v-for="(item, idx) in transaksiMenus"
+          :key="`${item.name}-${idx}`"
           :href="item.href"
-          @click="activeMenu = item.name"
+          @click="saveMenuScroll()"
           :class="[
             'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition',
-            activeMenu === item.name
+            isMenuActive(item.href)
               ? 'bg-emerald-500/15 text-emerald-300'
               : 'text-slate-300 hover:bg-white/5 hover:text-white'
           ]"
@@ -271,13 +344,13 @@ const operasionalMenus = [
         </p>
 
         <Link
-          v-for="item in operasionalMenus"
-          :key="item.name"
+          v-for="(item, idx) in operasionalMenus"
+          :key="`${item.name}-${idx}`"
           :href="item.href"
-          @click="activeMenu = item.name"
+          @click="saveMenuScroll()"
           :class="[
             'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition',
-            activeMenu === item.name
+            isMenuActive(item.href)
               ? 'bg-emerald-500/15 text-emerald-300'
               : 'text-slate-300 hover:bg-white/5 hover:text-white'
           ]"
@@ -334,10 +407,10 @@ const operasionalMenus = [
       <div class="space-y-1">
         <button
           type="button"
-          @click="isReferensiOpen = !isReferensiOpen"
+          @click="isReferensiOpen = !isReferensiOpen; restoreMenuScroll()"
           :class="[
             'flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition',
-            isReferensiOpen
+            isReferensiOpen || hasActiveReferensi
               ? 'bg-emerald-500/15 text-emerald-300'
               : 'text-slate-300 hover:bg-white/5 hover:text-white'
           ]"
@@ -378,13 +451,13 @@ const operasionalMenus = [
           class="ml-5 space-y-1 border-l border-slate-700 pl-3"
         >
           <Link
-            v-for="item in referensiMenus"
-            :key="item.name"
+            v-for="(item, idx) in referensiMenus"
+            :key="`${item.name}-${idx}`"
             :href="item.href"
-            @click="activeMenu = item.name"
+            @click="saveMenuScroll()"
             :class="[
               'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition',
-              activeMenu === item.name
+              isReferensiItemActive(item.href)
                 ? 'bg-emerald-500/15 text-emerald-300'
                 : 'text-slate-400 hover:bg-white/5 hover:text-white'
             ]"
@@ -392,7 +465,7 @@ const operasionalMenus = [
             <span
               :class="[
                 'h-1.5 w-1.5 shrink-0 rounded-full',
-                activeMenu === item.name
+                isReferensiItemActive(item.href)
                   ? 'bg-emerald-400'
                   : 'bg-slate-600'
               ]"
