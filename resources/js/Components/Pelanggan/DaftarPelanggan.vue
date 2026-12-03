@@ -3,7 +3,7 @@
 import { ref, computed, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import {
-    Search, ChevronRight, Pencil, Plus, Info, CarFront, Trash2,
+    Search, ChevronRight, Plus, Info, CarFront, Trash2,
 } from 'lucide-vue-next'
 
 const props = defineProps({
@@ -306,7 +306,6 @@ const konfirmasiHapusPelanggan = () => {
                                         @click="emit('edit-pelanggan', item)"
                                         class="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
                                     >
-                                        <Pencil :size="16" />
                                         Ubah
                                     </button>
 

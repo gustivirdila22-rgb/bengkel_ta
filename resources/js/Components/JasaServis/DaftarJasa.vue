@@ -2,6 +2,13 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
+import {
+    Search,
+    ChevronRight,
+    Info,
+    Trash2,
+    X,
+} from 'lucide-vue-next'
 
 
 const props = defineProps({
@@ -18,6 +25,9 @@ const props = defineProps({
 const pencarian = ref('')
 const filterStatus = ref('semua')
 const menuTerbuka = ref(null)
+const menuAksi = ref(null)
+const posisiMenu = ref({ top: 0, left: 0 })
+const detailJasa = ref(null)
 const jasaAkanDihapus = ref(null)
 const sedangMenghapus = ref(false)
 
@@ -87,12 +97,44 @@ const tambahJasa = () => {
 
 // EDIT JASA
 const editJasa = (item) => {
+    menuAksi.value = null
     router.visit(`/jasa-servis/${item.id}/edit`)
+}
+
+const bukaMenuAksi = (item, event) => {
+    if (menuAksi.value === item.id) {
+        menuAksi.value = null
+        return
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect()
+    const menuWidth = 176
+    const menuHeight = 88
+    const left = Math.min(
+        window.innerWidth - menuWidth - 8,
+        Math.max(8, rect.right - menuWidth)
+    )
+    const top = rect.bottom + menuHeight + 8 > window.innerHeight
+        ? rect.top - menuHeight - 6
+        : rect.bottom + 6
+
+    posisiMenu.value = { top, left }
+    menuAksi.value = item.id
+}
+
+const bukaDetail = (item) => {
+    if (!item) return
+
+    detailJasa.value = item
+    menuAksi.value = null
 }
 
 // HAPUS JASA
 const mintaHapusJasa = (item) => {
+    if (!item) return
+
     jasaAkanDihapus.value = item
+    menuAksi.value = null
 }
 
 const batalkanHapusJasa = () => {
@@ -112,6 +154,8 @@ const konfirmasiHapusJasa = () => {
         },
         onSuccess: () => {
             jasaAkanDihapus.value = null
+            menuTerbuka.value = null
+            detailJasa.value = null
         },
         onError: (errors) => {
             jasaAkanDihapus.value = null
@@ -322,19 +366,18 @@ const konfirmasiHapusJasa = () => {
                                     <button
                                         type="button"
                                         @click="editJasa(item)"
-                                        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700"
+                                        class="rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700"
                                     >
-                                        <Pencil :size="15" />
                                         Ubah
                                     </button>
 
                                     <button
                                         type="button"
-                                        @click="mintaHapusJasa(item)"
-                                        class="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-                                        title="Hapus jasa"
+                                        @click.stop="bukaMenuAksi(item, $event)"
+                                        :aria-label="`Aksi untuk ${item.nama}`"
+                                        class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                                     >
-                                        <Trash2 :size="16" />
+                                        ⋮
                                     </button>
 
                                 </div>
@@ -369,6 +412,139 @@ const konfirmasiHapusJasa = () => {
             </div>
 
         </div>
+
+        <Teleport to="body">
+            <div
+                v-if="menuAksi !== null"
+                class="fixed inset-0 z-[100]"
+                @click="menuAksi = null"
+            >
+                <div
+                    class="fixed z-[101] w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+                    :style="{
+                        top: `${posisiMenu.top}px`,
+                        left: `${posisiMenu.left}px`,
+                    }"
+                    @click.stop
+                >
+                    <button
+                        type="button"
+                        @click="bukaDetail(jasaServis.find(item => item.id === menuAksi))"
+                        class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                        Detail
+                    </button>
+                    <button
+                        type="button"
+                        @click="mintaHapusJasa(jasaServis.find(item => item.id === menuAksi))"
+                        class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+                    >
+                        Hapus
+                    </button>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div
+                v-if="detailJasa"
+                class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+                @click.self="detailJasa = null"
+                @keydown.esc.stop.prevent="detailJasa = null"
+            >
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="detail-jasa-title"
+                    class="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+                >
+                    <div class="flex items-start justify-between border-b border-slate-100 px-6 py-5">
+                        <div>
+                            <h2
+                                id="detail-jasa-title"
+                                class="text-lg font-semibold text-slate-900"
+                            >
+                                Detail Jasa Servis
+                            </h2>
+                            <p class="mt-1 text-sm text-slate-500">
+                                Informasi lengkap layanan.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            aria-label="Tutup detail jasa servis"
+                            @click="detailJasa = null"
+                            class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                        >
+                            <X :size="18" />
+                        </button>
+                    </div>
+
+                    <div class="grid gap-5 px-6 py-5 sm:grid-cols-2">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Nama jasa</p>
+                            <p class="mt-1 text-sm font-semibold text-slate-800">
+                                {{ detailJasa.nama }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Kode jasa</p>
+                            <p class="mt-1 text-sm font-semibold text-slate-800">
+                                {{ detailJasa.kode_jasa || '—' }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Kategori</p>
+                            <p class="mt-1 text-sm text-slate-700">
+                                {{ detailJasa.kategori?.nama || 'Tanpa kategori' }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Estimasi</p>
+                            <p class="mt-1 text-sm text-slate-700">
+                                {{ detailJasa.estimasi_menit
+                                    ? `${detailJasa.estimasi_menit} menit`
+                                    : 'Belum ditentukan' }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Modal</p>
+                            <p class="mt-1 text-sm text-slate-700">
+                                {{ rupiah(detailJasa.modal) }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Harga standar</p>
+                            <p class="mt-1 text-sm text-slate-700">
+                                {{ rupiah(detailJasa.harga_standar) }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Status</p>
+                            <p class="mt-1 text-sm text-slate-700">
+                                {{ detailJasa.aktif ? 'Aktif' : 'Nonaktif' }}
+                            </p>
+                        </div>
+                        <div v-if="detailJasa.keterangan" class="sm:col-span-2">
+                            <p class="text-xs font-medium text-slate-400">Keterangan</p>
+                            <p class="mt-1 whitespace-pre-line text-sm text-slate-700">
+                                {{ detailJasa.keterangan }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end border-t border-slate-100 px-6 py-4">
+                        <button
+                            type="button"
+                            @click="detailJasa = null"
+                            class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                        >
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
 
         <!-- MODAL HAPUS -->
         <Teleport to="body">

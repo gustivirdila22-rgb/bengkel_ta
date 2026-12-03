@@ -7,13 +7,10 @@ import { notify } from '@/notification'
 import {
     Search,
     ChevronRight,
-    Pencil,
     MoreVertical,
     Columns3,
     Info,
     X,
-    Eye,
-    Trash2,
     Phone,
     MapPin,
     Building2,
@@ -49,6 +46,7 @@ const pencarian = ref('')
 const filterAktif = ref('semua')
 const supplierTerbuka = ref(null)
 const menuAksi = ref(null)
+const posisiMenu = ref({ top: 0, left: 0 })
 const modalDetail = ref(null)
 const kolomTerbuka = ref(false)
 const supplierAkanDihapus = ref(null)
@@ -109,8 +107,29 @@ const toggleDetail = (id) => {
 }
 
 const ubahSupplier = (item) => {
-    router.visit(`/supplier/${item.id}/edit`)
     menuAksi.value = null
+    router.visit(`/supplier/${item.id}/edit`)
+}
+
+const bukaMenuAksi = (item, event) => {
+    if (menuAksi.value === item.id) {
+        menuAksi.value = null
+        return
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect()
+    const menuWidth = 176
+    const menuHeight = 88
+    const left = Math.min(
+        window.innerWidth - menuWidth - 8,
+        Math.max(8, rect.right - menuWidth)
+    )
+    const top = rect.bottom + menuHeight + 8 > window.innerHeight
+        ? rect.top - menuHeight - 6
+        : rect.bottom + 6
+
+    posisiMenu.value = { top, left }
+    menuAksi.value = item.id
 }
 
 // HAPUS SUPPLIER
@@ -364,53 +383,19 @@ const tampilkanDetail = (item) => {
                                     <button
                                         type="button"
                                         @click="ubahSupplier(item)"
-                                        class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-emerald-600"
+                                        class="rounded-lg px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700"
                                     >
-                                        <Pencil :size="16" />
                                         Ubah
                                     </button>
 
-                                    <div class="relative">
-                                        <button
-                                            type="button"
-                                            @click="menuAksi = menuAksi === item.id ? null : item.id"
-                                            class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                                        >
-                                            <MoreVertical :size="19" />
-                                        </button>
-
-                                        <div
-                                            v-if="menuAksi === item.id"
-                                            class="absolute right-0 top-full z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
-                                        >
-                                            <button
-                                                type="button"
-                                                @click="tampilkanDetail(item)"
-                                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-600 hover:bg-slate-50"
-                                            >
-                                                <Eye :size="16" />
-                                                Lihat detail
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                @click="ubahSupplier(item)"
-                                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-600 hover:bg-slate-50"
-                                            >
-                                                <Pencil :size="16" />
-                                                Ubah supplier
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                @click="hapusSupplier(item)"
-                                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
-                                            >
-                                                <Trash2 :size="16" />
-                                                Hapus
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        @click.stop="bukaMenuAksi(item, $event)"
+                                        :aria-label="`Aksi untuk ${item.nama}`"
+                                        class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                                    >
+                                        <MoreVertical :size="19" />
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -597,4 +582,37 @@ const tampilkanDetail = (item) => {
         </div>
 
     </div>
+
+    <Teleport to="body">
+        <div
+            v-if="menuAksi !== null"
+            class="fixed inset-0 z-[100]"
+            @click="menuAksi = null"
+        >
+            <div
+                class="fixed z-[101] w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+                :style="{
+                    top: `${posisiMenu.top}px`,
+                    left: `${posisiMenu.left}px`,
+                }"
+                @click.stop
+            >
+                <button
+                    type="button"
+                    @click="tampilkanDetail(suppliers.find(item => item.id === menuAksi))"
+                    class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                >
+                    Detail
+                </button>
+                <button
+                    type="button"
+                    @click="hapusSupplier(suppliers.find(item => item.id === menuAksi))"
+                    class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+                >
+                    Hapus
+                </button>
+            </div>
+        </div>
+    </Teleport>
+
 </template>
