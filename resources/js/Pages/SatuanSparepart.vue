@@ -383,6 +383,23 @@ function changePage(page) {
 
 <template>
     <AppLayout>
+
+          <Head title="Satuan Sparepart" />
+     
+
+    <div class="space-y-6">
+        <!-- Judul Halaman -->
+        <div>
+            
+            <h1 class="text-2xl font-bold text-slate-800">
+                Satuan Sparepart
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+                Atur satuan barang untuk memudahkan pencatatan stok sparepart.
+            </p>
+        </div>
+        </div>
         <div class="min-h-screen bg-slate-50">
             <div class="space-y-6 p-6">
 

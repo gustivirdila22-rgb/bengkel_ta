@@ -84,6 +84,25 @@ const tutupModalKategori = () => {
 </script>
 
 <template>
+
+    <Head title="Jasa Servis" />
+   
+     
+     
+
+    <div class="space-y-6">
+        <!-- Judul Halaman -->
+        <div>
+            
+            <h1 class="text-2xl font-bold text-slate-800">
+                Jasa Servis
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+             Atur dan kelola daftar jasa servis beserta harga layanan bengkel.
+            </p>
+        </div>
+        </div>
     <div class="min-h-screen bg-[#f6f8fb] p-5">
         <Teleport to="body">
             <div

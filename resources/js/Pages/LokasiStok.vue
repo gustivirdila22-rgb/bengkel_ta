@@ -325,6 +325,23 @@ const downloadCSV = () => {
         @cancel="batalkanHapusLokasi"
     />
     <Head title="Lokasi Stok" />
+   
+     
+     
+
+    <div class="space-y-6">
+        <!-- Judul Halaman -->
+        <div>
+            
+            <h1 class="text-2xl font-bold text-slate-800">
+                Lokasi Stok
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+              Atur lokasi penyimpanan sparepart agar stok mudah ditemukan dan dipantau.
+            </p>
+        </div>
+        </div>
 
     <div class="min-h-screen bg-[#f6f8fb] p-5">
 

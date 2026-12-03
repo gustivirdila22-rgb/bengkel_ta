@@ -389,8 +389,30 @@ function downloadCSV() {
 
 <template>
     <AppLayout>
+
+        <Head title="Merk Kendaraan" />
+   
+     
+     
+
+    <div class="space-y-6">
+        <!-- Judul Halaman -->
+        <div>
+            
+            <h1 class="text-2xl font-bold text-slate-800">
+                Merek Kendaraan
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+              Kelola daftar merek kendaraan untuk memudahkan pendataan pelanggan dan servis.
+            </p>
+        </div>
+        </div>
+        
         <div class="min-h-screen bg-slate-50">
             <div class="space-y-6 p-6">
+
+                
 
                 <!-- =====================================================
                      TOMBOL ATAS

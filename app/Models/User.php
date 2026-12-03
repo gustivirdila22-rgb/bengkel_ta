@@ -9,25 +9,26 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Supplier;
+use App\Models\Mekanik;
 
-#[Fillable(['workshop_name',
+#[Fillable([
+    'workshop_name',
     'name',
     'email',
     'phone',
-    'password',])]
-#[Hidden(['password', 'remember_token'])]
+    'password',
+])]
+#[Hidden([
+    'password',
+    'remember_token'
+])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * 
-     */
     protected function casts(): array
     {
         return [
@@ -36,8 +37,15 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    // Relasi Supplier
     public function suppliers(): HasMany
-{
-    return $this->hasMany(Supplier::class);
-}
+    {
+        return $this->hasMany(Supplier::class);
+    }
+
+    // Relasi Mekanik
+    public function mekaniks(): HasMany
+    {
+        return $this->hasMany(Mekanik::class);
+    }
 }

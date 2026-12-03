@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\KategoriJasaController;
 use App\Http\Controllers\KategoriSparepartController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\LokasiStokController;
+use App\Http\Controllers\MekanikController;
 use App\Http\Controllers\MerekSparepartController;
 use App\Http\Controllers\MerkKendaraanController;
 use App\Http\Controllers\PelangganController;
@@ -154,7 +156,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // ========================================
-// SUPPLIER
+// SUPPLIER, KATEGORI, LOKASI, LAPORAN
 // ========================================
 
 Route::middleware('auth')->group(function () {
@@ -177,9 +179,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/supplier/{supplier}', [SupplierController::class, 'update'])
         ->name('supplier.update');
 
-    // ========================================
     // KATEGORI SPAREPART
-    // ========================================
 
     Route::get('/kategori-sparepart', [KategoriSparepartController::class, 'index'])
         ->name('kategori-sparepart.index');
@@ -196,9 +196,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/kategori-sparepart/{kategoriSparepart}', [KategoriSparepartController::class, 'destroy'])
         ->name('kategori-sparepart.destroy');
 
-    // ========================================
     // MEREK SPAREPART
-    // ========================================
 
     Route::get('/merek-sparepart', [MerekSparepartController::class, 'index'])
         ->name('merek-sparepart.index');
@@ -215,9 +213,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/merek-sparepart/{merekSparepart}', [MerekSparepartController::class, 'destroy'])
         ->name('merek-sparepart.destroy');
 
-    // ========================================
     // LOKASI STOK
-    // ========================================
 
     Route::get('/lokasi-stok', [LokasiStokController::class, 'index'])
         ->name('lokasi-stok.index');
@@ -234,6 +230,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/lokasi-stok/{lokasiStok}', [LokasiStokController::class, 'destroy'])
         ->name('lokasi-stok.destroy');
 
+    // KATEGORI BIAYA
+
     Route::get('/kategori-biaya', [KategoriBiayaController::class, 'index'])
         ->name('kategori-biaya.index');
 
@@ -249,9 +247,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/kategori-biaya/{kategoriBiaya}', [KategoriBiayaController::class, 'destroy'])
         ->name('kategori-biaya.destroy');
 
-    // ========================================
     // LAPORAN
-    // ========================================
 
     Route::prefix('laporan')->name('laporan.')->group(function () {
 
@@ -278,40 +274,26 @@ Route::middleware('auth')->group(function () {
 });
 
 // ========================================
-// VERIFIKASI EMAIL
-// ========================================
-
-Route::get('/email/verify', function () {
-    return Inertia::render('Auth/VerifyEmail', [
-        'status' => session('status'),
-    ]);
-})->middleware('auth')->name('verification.notice');
-
-Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
-    $request->fulfill();
-
-    return redirect('/dashboard');
-})->middleware(['auth', 'signed'])->name('verification.verify');
-
-Route::post('/email/verification-notification', function (Request $request) {
-
-    if ($request->user()->hasVerifiedEmail()) {
-        return redirect('/dashboard');
-    }
-
-    $request->user()->sendEmailVerificationNotification();
-
-    return back()->with('status', 'verification-link-sent');
-
-})->middleware(['auth', 'throttle:6,1'])->name('verification.send');
-
-// ========================================
 // MEKANIK
 // ========================================
 
-Route::get('/mekanik', function () {
-    return Inertia::render('Mekanik');
-})->name('mekanik.index');
+Route::middleware('auth')->group(function () {
+
+    Route::get('/mekanik', [MekanikController::class, 'index'])
+        ->name('mekanik.index');
+
+    Route::post('/mekanik', [MekanikController::class, 'store'])
+        ->name('mekanik.store');
+
+    Route::put('/mekanik/{id}', [MekanikController::class, 'update'])
+        ->name('mekanik.update');
+
+    Route::patch('/mekanik/{id}/status', [MekanikController::class, 'toggleStatus'])
+        ->name('mekanik.status');
+
+    Route::delete('/mekanik/{id}', [MekanikController::class, 'destroy'])
+        ->name('mekanik.destroy');
+});
 
 // ========================================
 // SATUAN SPAREPART
@@ -350,3 +332,31 @@ Route::patch('/merk-kendaraan/{merkKendaraan}/status', [MerkKendaraanController:
 
 Route::delete('/merk-kendaraan/{merkKendaraan}', [MerkKendaraanController::class, 'destroy'])
     ->name('merk-kendaraan.destroy');
+
+// ========================================
+// VERIFIKASI EMAIL
+// ========================================
+
+Route::get('/email/verify', function () {
+    return Inertia::render('Auth/VerifyEmail', [
+        'status' => session('status'),
+    ]);
+})->middleware('auth')->name('verification.notice');
+
+Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+    $request->fulfill();
+
+    return redirect('/dashboard');
+})->middleware(['auth', 'signed'])->name('verification.verify');
+
+Route::post('/email/verification-notification', function (Request $request) {
+
+    if ($request->user()->hasVerifiedEmail()) {
+        return redirect('/dashboard');
+    }
+
+    $request->user()->sendEmailVerificationNotification();
+
+    return back()->with('status', 'verification-link-sent');
+
+})->middleware(['auth', 'throttle:6,1'])->name('verification.send');

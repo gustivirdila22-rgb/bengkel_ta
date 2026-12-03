@@ -310,6 +310,7 @@ const downloadCSV = () => {
 </script>
 
 <template>
+    
     <DeleteConfirmation
         :show="Boolean(kategoriAkanDihapus)"
         title="Hapus kategori sparepart?"
@@ -319,6 +320,21 @@ const downloadCSV = () => {
         @cancel="batalkanHapusKategori"
     />
     <Head title="Kategori Sparepart" />
+     
+
+    <div class="space-y-6">
+        <!-- Judul Halaman -->
+        <div>
+            
+            <h1 class="text-2xl font-bold text-slate-800">
+                Kategori Sparepart
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+                Kelompokkan sparepart berdasarkan jenisnya agar data lebih mudah dikelola.
+            </p>
+        </div>
+        </div>
 
     <div class="min-h-screen bg-[#f6f8fb] p-5">
 

@@ -42,12 +42,7 @@ const tabs = [
     <div class="space-y-6">
         <!-- Judul Halaman -->
         <div>
-            <div class="mb-2 flex items-center gap-2 text-sm text-slate-400">
-                <span>Dashboard</span>
-                <span>/</span>
-                <span class="text-slate-600">Kasir</span>
-            </div>
-
+            
             <h1 class="text-2xl font-bold text-slate-800">
                 Kasir Cepat
             </h1>

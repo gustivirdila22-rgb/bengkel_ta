@@ -1,7 +1,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { Head, router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 
 import DaftarRingkasan from '@/Components/Sparepart/DaftarRingkasan.vue'
@@ -45,40 +45,47 @@ const bukaUbah = (item) => {
 
 <template>
     <AppLayout>
-        <div class="p-6">
+        <Head title="Sparepart" />
 
-            <!-- DAFTAR & RINGKASAN -->
-            <DaftarRingkasan
-                v-if="activeTab === 'daftar'"
-                :spareparts="props.spareparts"
-                :ringkasan="props.ringkasan"
-                @menu-change="pindahMenu"
-                @riwayat-stok="pindahMenu('riwayat-stok')"
-                @tambah="bukaTambah"
-                @ubah="bukaUbah"
-            />
+        <div class="space-y-6">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">
+                    Sparepart
+                </h1>
+                <p class="mt-1 text-sm text-slate-500">
+                    Pantau stok dan kelola data sparepart bengkel agar selalu terkontrol.
+                </p>
+            </div>
 
-            <!-- RIWAYAT STOK -->
-            <RiwayatStok
-                v-else-if="activeTab === 'riwayat-stok'"
-                :spareparts="props.spareparts"
-                :pergerakan-stok="props.pergerakanStok"
-                @menu-change="pindahMenu"
-                @kembali="pindahMenu('daftar')"
-            />
+            <div class="p-6">
+                <DaftarRingkasan
+                    v-if="activeTab === 'daftar'"
+                    :spareparts="props.spareparts"
+                    :ringkasan="props.ringkasan"
+                    @menu-change="pindahMenu"
+                    @riwayat-stok="pindahMenu('riwayat-stok')"
+                    @tambah="bukaTambah"
+                    @ubah="bukaUbah"
+                />
 
-            <!-- HITUNG STOK -->
-            <HitungStok
-                v-else-if="activeTab === 'hitung-stok'"
-                @menu-change="pindahMenu"
-            />
+                <RiwayatStok
+                    v-else-if="activeTab === 'riwayat-stok'"
+                    :spareparts="props.spareparts"
+                    :pergerakan-stok="props.pergerakanStok"
+                    @menu-change="pindahMenu"
+                    @kembali="pindahMenu('daftar')"
+                />
 
-            <!-- HARGA & ATURAN -->
-            <HargaAturan
-                v-else-if="activeTab === 'harga-aturan'"
-                @menu-change="pindahMenu"
-            />
+                <HitungStok
+                    v-else-if="activeTab === 'hitung-stok'"
+                    @menu-change="pindahMenu"
+                />
 
+                <HargaAturan
+                    v-else-if="activeTab === 'harga-aturan'"
+                    @menu-change="pindahMenu"
+                />
+            </div>
         </div>
     </AppLayout>
 </template>

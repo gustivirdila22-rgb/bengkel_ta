@@ -322,6 +322,22 @@ const downloadCSV = () => {
         @cancel="batalkanHapusMerek"
     />
     <Head title="Merek Sparepart" />
+     
+     
+
+    <div class="space-y-6">
+        <!-- Judul Halaman -->
+        <div>
+            
+            <h1 class="text-2xl font-bold text-slate-800">
+                Merek Sparepart
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+               Kelola daftar merek sparepart untuk mempermudah pengelompokan produk.
+            </p>
+        </div>
+        </div>
 
     <div class="min-h-screen bg-[#f6f8fb] p-5">
 

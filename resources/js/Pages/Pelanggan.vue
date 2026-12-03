@@ -195,6 +195,21 @@ const tutupModal = () => {
 </script>
 
 <template>
+     <Head title="Pelanggan & Kendaraan" />
+
+    <div class="space-y-6">
+        <!-- Judul Halaman -->
+        <div>
+            
+            <h1 class="text-2xl font-bold text-slate-800">
+                Pelanggan & Kendaraan
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+                Kelola informasi pelanggan dan kendaraan dengan mudah dan terorganisir.
+            </p>
+        </div>
+</div>
     <div class="min-h-screen bg-[#f6f8fb] p-5">
 
         <!-- ACTION HEADER -->
