@@ -1,16 +1,27 @@
 
 <script setup>
-import { ref, computed } from 'vue'
+import { computed, ref } from 'vue'
 
 const emit = defineEmits(['kembali', 'menu-change'])
 
-const activeMenu = ref('riwayat-stok')
+const props = defineProps({
+    spareparts: {
+        type: Array,
+        default: () => [],
+    },
+    pergerakanStok: {
+        type: Array,
+        default: () => [],
+    },
+})
+
 const activeView = ref('rekap')
 const search = ref('')
-const activeFilter = ref('bergerak')
-const bulan = ref('11')
-const tahun = ref('2026')
-const expandedId = ref(null)
+const activeFilter = ref('semua')
+const today = new Date()
+const bulan = ref(String(today.getMonth() + 1).padStart(2, '0'))
+const tahun = ref(String(today.getFullYear()))
+const selectedSparepartId = ref(null)
 
 const bulanOptions = [
     { value: '01', label: 'Januari' },
@@ -27,62 +38,111 @@ const bulanOptions = [
     { value: '12', label: 'Desember' },
 ]
 
-const menuItems = [
-    { id: 'daftar', label: 'Daftar & Ringkasan' },
-    { id: 'riwayat-stok', label: 'Riwayat Stok' },
-    { id: 'hitung-stok', label: 'Hitung Stok' },
-    { id: 'harga-aturan', label: 'Harga & Aturan' },
-]
+const tahunOptions = computed(() => {
+    const years = new Set([today.getFullYear()])
 
-const riwayat = ref([
-    {
-        id: 1,
-        nama: 'Aki mobil',
-        kode: 'BRG-000002',
-        kategori: 'BAHAN HABIS PAKAI',
-        saldoAwal: 6,
-        masuk: 0,
-        keluar: 0,
-        saldoAkhir: 6,
-        satuan: 'pcs',
-        detail: [],
-    },
-    {
-        id: 2,
-        nama: 'Radiator',
-        kode: 'BRG-000001',
-        kategori: 'SPAREPART',
-        saldoAwal: 17,
-        masuk: 0,
-        keluar: 0,
-        saldoAkhir: 17,
-        satuan: 'pcs',
-        detail: [],
-    },
-])
+    props.pergerakanStok.forEach((item) => {
+        years.add(Number(item.tanggal.slice(0, 4)))
+    })
+
+    return [...years].sort((first, second) => first - second)
+})
+
+const getDate = (tanggal) => {
+    const [year, month, day] = tanggal.split('-').map(Number)
+
+    return new Date(year, month - 1, day)
+}
 
 const namaBulan = computed(() =>
     bulanOptions.find(item => item.value === bulan.value)?.label || ''
 )
 
+const riwayat = computed(() => {
+    const selectedYear = Number(tahun.value)
+    const selectedMonth = Number(bulan.value) - 1
+    const monthStart = new Date(selectedYear, selectedMonth, 1)
+    const nextMonthStart = new Date(selectedYear, selectedMonth + 1, 1)
+
+    return props.spareparts.map((sparepart) => {
+        const movements = props.pergerakanStok
+            .filter(item => item.sparepartId === sparepart.id)
+            .sort((first, second) =>
+                first.tanggal.localeCompare(second.tanggal) ||
+                first.id - second.id
+            )
+
+        const monthMovements = movements.filter((item) => {
+            const date = getDate(item.tanggal)
+
+            return date >= monthStart && date < nextMonthStart
+        })
+
+        const movementsBeforeMonth = movements.filter(
+            item => getDate(item.tanggal) < monthStart
+        )
+        const movementsThroughMonth = movements.filter(
+            item => getDate(item.tanggal) < nextMonthStart
+        )
+        const movementsAfterMonth = movements.filter(
+            item => getDate(item.tanggal) >= nextMonthStart
+        )
+
+        const saldoAwal = movementsBeforeMonth.length > 0
+            ? Number(movementsBeforeMonth[movementsBeforeMonth.length - 1].saldoAkhir)
+            : monthMovements.length > 0
+                ? Number(monthMovements[0].saldoAwal)
+                : movementsAfterMonth.length > 0
+                    ? Number(movementsAfterMonth[0].saldoAwal)
+                    : Number(sparepart.stok) || 0
+
+        const saldoAkhir = movementsThroughMonth.length > 0
+            ? Number(movementsThroughMonth[movementsThroughMonth.length - 1].saldoAkhir)
+            : movementsAfterMonth.length > 0
+                ? Number(movementsAfterMonth[0].saldoAwal)
+                : Number(sparepart.stok) || 0
+
+        return {
+            id: sparepart.id,
+            nama: sparepart.nama,
+            kode: sparepart.kode,
+            kategori: sparepart.kategori || 'Tanpa kategori',
+            saldoAwal,
+            masuk: monthMovements.reduce(
+                (total, item) => total + Number(item.masuk),
+                0
+            ),
+            keluar: monthMovements.reduce(
+                (total, item) => total + Number(item.keluar),
+                0
+            ),
+            saldoAkhir,
+        }
+    })
+})
+
 const totalAwal = computed(() =>
-    filteredRiwayat.value.reduce((total, item) => total + item.saldoAwal, 0)
+    ringkasanRiwayat.value.reduce((total, item) => total + item.saldoAwal, 0)
 )
 
 const totalMasuk = computed(() =>
-    filteredRiwayat.value.reduce((total, item) => total + item.masuk, 0)
+    ringkasanRiwayat.value.reduce((total, item) => total + item.masuk, 0)
 )
 
 const totalKeluar = computed(() =>
-    filteredRiwayat.value.reduce((total, item) => total + item.keluar, 0)
+    ringkasanRiwayat.value.reduce((total, item) => total + item.keluar, 0)
 )
 
 const totalAkhir = computed(() =>
-    filteredRiwayat.value.reduce((total, item) => total + item.saldoAkhir, 0)
+    ringkasanRiwayat.value.reduce((total, item) => total + item.saldoAkhir, 0)
 )
 
 const jumlahBergerak = computed(() =>
     riwayat.value.filter(item => item.masuk > 0 || item.keluar > 0).length
+)
+
+const selectedSparepart = computed(() =>
+    riwayat.value.find(item => item.id === selectedSparepartId.value) || null
 )
 
 const filteredRiwayat = computed(() => {
@@ -103,12 +163,73 @@ const filteredRiwayat = computed(() => {
     })
 })
 
+const ringkasanRiwayat = computed(() => {
+    if (selectedSparepartId.value !== null) {
+        return selectedSparepart.value ? [selectedSparepart.value] : []
+    }
+
+    return filteredRiwayat.value
+})
+
+const filteredPergerakan = computed(() => {
+    const visibleSparepartIds = selectedSparepartId.value === null
+        ? new Set(filteredRiwayat.value.map(item => item.id))
+        : new Set([selectedSparepartId.value])
+    const keyword = search.value.toLowerCase()
+    const selectedYear = Number(tahun.value)
+    const selectedMonth = Number(bulan.value) - 1
+
+    return props.pergerakanStok
+        .filter((item) => {
+            const date = getDate(item.tanggal)
+            const cocokSearch =
+                item.nama.toLowerCase().includes(keyword) ||
+                item.kode.toLowerCase().includes(keyword)
+
+            return date.getFullYear() === selectedYear &&
+                date.getMonth() === selectedMonth &&
+                cocokSearch &&
+                visibleSparepartIds.has(item.sparepartId)
+        })
+        .sort((first, second) =>
+            second.tanggal.localeCompare(first.tanggal) ||
+            second.id - first.id
+        )
+})
+
 const formatAngka = value =>
     new Intl.NumberFormat('id-ID').format(value)
 
+const formatTanggal = (tanggal) =>
+    new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(getDate(tanggal))
+
+const labelJenis = (jenis) => {
+    const labels = {
+        stok_awal: 'Stok Awal',
+        stok_masuk: 'Stok Masuk',
+        stok_keluar: 'Stok Keluar',
+        penyesuaian: 'Penyesuaian',
+    }
+
+    return labels[jenis] || jenis
+}
+
 const pindahMenu = (menu) => {
-    activeMenu.value = menu
     emit('menu-change', menu)
+}
+
+const bukaRinci = (sparepart) => {
+    selectedSparepartId.value = sparepart.id
+    activeView.value = 'rinci'
+}
+
+const kembaliKeRekap = () => {
+    activeView.value = 'rekap'
+    selectedSparepartId.value = null
 }
 
 const setFilter = (filter) => {
@@ -120,15 +241,26 @@ const exportPDF = () => {
 }
 
 const exportExcel = () => {
-    const header = ['No', 'Sparepart', 'Saldo Awal', 'Masuk', 'Keluar', 'Saldo Akhir']
-    const rows = filteredRiwayat.value.map((item, index) => [
-        index + 1,
-        item.nama,
-        item.saldoAwal,
-        item.masuk,
-        item.keluar,
-        item.saldoAkhir,
-    ])
+    const header = activeView.value === 'rinci'
+        ? ['No', 'Tanggal', 'Keterangan', 'Masuk', 'Keluar', 'Saldo']
+        : ['No', 'Sparepart', 'Saldo Awal', 'Masuk', 'Keluar', 'Saldo Akhir']
+    const rows = activeView.value === 'rinci'
+        ? filteredPergerakan.value.map((item, index) => [
+            index + 1,
+            formatTanggal(item.tanggal),
+            item.keterangan || labelJenis(item.jenis),
+            item.masuk,
+            item.keluar,
+            item.saldoAkhir,
+        ])
+        : filteredRiwayat.value.map((item, index) => [
+            index + 1,
+            item.nama,
+            item.saldoAwal,
+            item.masuk,
+            item.keluar,
+            item.saldoAkhir,
+        ])
 
     const csv = [header, ...rows]
         .map(row => row.join(';'))
@@ -163,7 +295,9 @@ const exportExcel = () => {
             </div>
 
             <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
-                <strong class="text-slate-800">-{{ formatAngka(totalKeluar) }}</strong>
+                <strong class="text-slate-800">
+                    {{ totalKeluar > 0 ? '-' + formatAngka(totalKeluar) : formatAngka(totalKeluar) }}
+                </strong>
                 <span class="text-slate-500">keluar</span>
             </div>
 
@@ -185,7 +319,7 @@ const exportExcel = () => {
         </button>
 
         <button
-            @click="emit('menu-change', 'riwayat')"
+            @click="emit('menu-change', 'riwayat-stok')"
             class="relative flex h-12 shrink-0 items-center border-b-2 border-emerald-600 px-1 text-sm font-semibold text-emerald-700"
         >
             Riwayat Stok
@@ -200,7 +334,7 @@ const exportExcel = () => {
         </button>
 
         <button
-            @click="emit('menu-change', 'harga')"
+            @click="emit('menu-change', 'harga-aturan')"
             class="flex h-12 shrink-0 items-center border-b-2 border-transparent px-1 text-sm font-medium text-slate-500 transition hover:border-emerald-300 hover:text-emerald-700"
         >
             Harga & Aturan
@@ -220,7 +354,7 @@ const exportExcel = () => {
                     <!-- Rekap dan Rinci -->
                     <div class="flex items-center rounded-xl border border-slate-200 p-1">
                         <button
-                            @click="activeView = 'rekap'"
+                            @click="kembaliKeRekap"
                             class="flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition"
                             :class="activeView === 'rekap'
                                 ? 'bg-emerald-600 text-white shadow-sm'
@@ -267,7 +401,11 @@ const exportExcel = () => {
                         v-model="tahun"
                         class="h-12 min-w-[110px] rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-700 outline-none focus:border-emerald-500"
                     >
-                        <option v-for="year in [2025, 2026, 2027]" :key="year">
+                        <option
+                            v-for="year in tahunOptions"
+                            :key="year"
+                            :value="String(year)"
+                        >
                             {{ year }}
                         </option>
                     </select>
@@ -372,14 +510,13 @@ const exportExcel = () => {
 
                             <tr
                                 class="border-b border-slate-100 transition hover:bg-slate-50"
-                                :class="expandedId === item.id ? 'bg-emerald-50/40' : ''"
                             >
                                 <td class="px-4 py-5 text-slate-500">{{ index + 1 }}</td>
 
                                 <td class="px-4 py-5">
                                     <button
-                                        @click="expandedId = expandedId === item.id ? null : item.id"
-                                        class="text-left"
+                                        @click="bukaRinci(item)"
+                                        class="text-left hover:text-emerald-700"
                                     >
                                         <span class="font-medium text-slate-800">{{ item.nama }}</span>
                                         <span class="ml-2 text-xs text-slate-500">{{ item.kode }}</span>
@@ -400,16 +537,6 @@ const exportExcel = () => {
 
                                 <td class="px-4 py-5 text-right font-semibold text-slate-800">
                                     {{ formatAngka(item.saldoAkhir) }}
-                                    <span class="text-xs font-normal text-slate-500">{{ item.satuan }}</span>
-                                </td>
-                            </tr>
-
-                            <tr v-if="expandedId === item.id">
-                                <td colspan="6" class="bg-slate-50 px-6 py-4">
-                                    <p class="mb-2 text-xs font-semibold text-slate-500">Detail pergerakan stok</p>
-                                    <p v-if="item.detail.length === 0" class="text-sm text-slate-500">
-                                        Belum ada transaksi stok pada periode ini.
-                                    </p>
                                 </td>
                             </tr>
                         </template>
@@ -436,32 +563,76 @@ const exportExcel = () => {
             </div>
 
             <!-- Tampilan rinci -->
-            <div v-else class="overflow-x-auto rounded-xl border border-slate-100">
-                <table class="w-full min-w-[800px] text-sm">
-                    <thead>
-                        <tr class="border-b border-slate-200 text-left text-slate-600">
-                            <th class="px-4 py-4 font-semibold">Tanggal</th>
-                            <th class="px-4 py-4 font-semibold">Sparepart</th>
-                            <th class="px-4 py-4 font-semibold">Jenis Transaksi</th>
-                            <th class="px-4 py-4 text-right font-semibold">Masuk</th>
-                            <th class="px-4 py-4 text-right font-semibold">Keluar</th>
-                            <th class="px-4 py-4 font-semibold">Keterangan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td colspan="6" class="py-16 text-center text-sm text-slate-400">
-                                Belum ada detail transaksi stok pada {{ namaBulan }} {{ tahun }}.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div v-else class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-semibold text-slate-800">
+                            Rinci Pergerakan Stok
+                        </h3>
+                        <p v-if="selectedSparepart" class="mt-1 text-sm text-slate-500">
+                            {{ selectedSparepart.nama }} · {{ selectedSparepart.kode }}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="kembaliKeRekap"
+                        class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-50"
+                    >
+                        Kembali ke Rekap
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-100">
+                    <table class="w-full min-w-[800px] text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-left text-slate-600">
+                                <th class="w-14 px-4 py-4 font-semibold">No.</th>
+                                <th class="px-4 py-4 font-semibold">Tanggal</th>
+                                <th class="px-4 py-4 font-semibold">Keterangan</th>
+                                <th class="px-4 py-4 text-right font-semibold">Masuk</th>
+                                <th class="px-4 py-4 text-right font-semibold">Keluar</th>
+                                <th class="px-4 py-4 text-right font-semibold">Saldo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="(item, index) in filteredPergerakan"
+                                :key="item.id"
+                                class="border-b border-slate-100"
+                            >
+                                <td class="px-4 py-4 text-slate-500">
+                                    {{ index + 1 }}
+                                </td>
+                                <td class="px-4 py-4 text-slate-600">
+                                    {{ formatTanggal(item.tanggal) }}
+                                </td>
+                                <td class="px-4 py-4 text-slate-600">
+                                    {{ item.keterangan || labelJenis(item.jenis) }}
+                                </td>
+                                <td class="px-4 py-4 text-right text-emerald-600">
+                                    {{ item.masuk > 0 ? '+' + formatAngka(item.masuk) : '–' }}
+                                </td>
+                                <td class="px-4 py-4 text-right text-orange-600">
+                                    {{ item.keluar > 0 ? '-' + formatAngka(item.keluar) : '–' }}
+                                </td>
+                                <td class="px-4 py-4 text-right font-medium text-slate-800">
+                                    {{ formatAngka(item.saldoAkhir) }}
+                                </td>
+                            </tr>
+                            <tr v-if="filteredPergerakan.length === 0">
+                                <td colspan="6" class="py-16 text-center text-sm text-slate-400">
+                                    Belum ada detail transaksi stok pada {{ namaBulan }} {{ tahun }}.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Keterangan bawah -->
             <div class="mt-6 text-sm text-slate-500">
                 Klik satu baris untuk melihat rinciannya.
-                {{ namaBulan }} {{ tahun }} · cabang Pusat.
+                {{ namaBulan }} {{ tahun }}.
             </div>
 
         </div>

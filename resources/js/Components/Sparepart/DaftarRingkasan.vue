@@ -1,5 +1,22 @@
+
 <script setup>
 import { ref, computed } from 'vue'
+import { router } from '@inertiajs/vue3'
+
+const props = defineProps({
+    spareparts: {
+        type: Array,
+        default: () => [],
+    },
+    ringkasan: {
+        type: Object,
+        default: () => ({
+            total: 0,
+            aktif: 0,
+            stokMenipis: 0,
+        }),
+    },
+})
 
 const emit = defineEmits([
     'tambah',
@@ -15,6 +32,10 @@ const activeFilter = ref('semua')
 const showColumns = ref(false)
 const showDocuments = ref(false)
 const expandedId = ref(null)
+const menuId = ref(null)
+const menuPosition = ref({ top: 0, left: 0 })
+const deleteData = ref(null)
+const isDeleting = ref(false)
 const currentPage = ref(1)
 const perPage = ref(20)
 
@@ -26,81 +47,68 @@ const columns = ref({
     aksi: true,
 })
 
-const spareparts = ref([
-    {
-        id: 1,
-        nama: 'Aki mobil',
-        kode: 'NS40',
-        barcode: 'BRG-000002',
-        kategori: 'Bahan Habis Pakai',
-        merek: 'GS Astra',
-        stok: 6,
-        minimum: 10,
-        hargaModal: 150000,
-        hargaJual: 200000,
-        lokasi: 'Gudang Utama',
-    },
-    {
-        id: 2,
-        nama: 'Radiator',
-        kode: '16410-0C140',
-        barcode: 'BRG-000001',
-        kategori: 'Sparepart',
-        merek: 'Denso',
-        stok: 16,
-        minimum: 10,
-        hargaModal: 100000,
-        hargaJual: 150000,
-        lokasi: 'Gudang 17',
-    },
-    {
-        id: 3,
-        nama: 'Tang',
-        kode: '12345',
-        barcode: 'BRG-000003',
-        kategori: 'Sparepart',
-        merek: 'Denso',
-        stok: 0,
-        minimum: 10,
-        hargaModal: 120000,
-        hargaJual: 200000,
-        lokasi: 'Gudang Utama',
-    },
-])
+// Menggunakan data dari database Laravel
+const spareparts = computed(() => props.spareparts ?? [])
 
 const formatRupiah = (value) => {
-    return new Intl.NumberFormat('id-ID').format(value)
+    return new Intl.NumberFormat('id-ID').format(
+        Number(value) || 0
+    )
+}
+
+const formatJumlah = (value) => {
+    return new Intl.NumberFormat('id-ID', {
+        maximumFractionDigits: 3,
+    }).format(Number(value) || 0)
+}
+
+const isStokMenipis = (item) => {
+    const stok = Number(item.stok) || 0
+    const minimum = Number(item.minimum) || 0
+
+    return stok > 0 && stok <= minimum + 5
 }
 
 const jumlahHabis = computed(() =>
-    spareparts.value.filter(item => item.stok === 0).length
+    spareparts.value.filter(item =>
+        Number(item.stok) === 0
+    ).length
 )
 
 const jumlahMenipis = computed(() =>
-    spareparts.value.filter(item =>
-        item.stok > 0 && item.stok <= item.minimum
-    ).length
+    spareparts.value.filter(isStokMenipis).length
 )
 
 const jumlahDitinjau = computed(() =>
     spareparts.value.filter(item =>
-        item.stok <= item.minimum
+        Number(item.stok) <= Number(item.minimum)
     ).length
 )
 
 const totalNilaiStok = computed(() =>
     spareparts.value.reduce(
-        (total, item) => total + item.stok * item.hargaModal,
+        (total, item) =>
+            total +
+            (Number(item.stok) || 0) *
+            (Number(item.hargaModal) || 0),
         0
     )
 )
 
 const kategoriOptions = computed(() => [
-    ...new Set(spareparts.value.map(item => item.kategori))
+    ...new Set(
+        spareparts.value
+            .map(item => item.kategori)
+            .filter(Boolean)
+    )
 ])
 
 const merekOptions = computed(() => [
-    ...new Set(spareparts.value.map(item => item.merek))
+    ...new Set(
+        spareparts.value
+            .map(item => item.merek)
+            .filter(Boolean)
+    )
 ])
 
 const filteredSpareparts = computed(() => {
@@ -108,9 +116,10 @@ const filteredSpareparts = computed(() => {
         const keyword = search.value.toLowerCase()
 
         const cocokSearch =
-            item.nama.toLowerCase().includes(keyword) ||
-            item.kode.toLowerCase().includes(keyword) ||
-            item.barcode.toLowerCase().includes(keyword)
+            String(item.nama ?? '').toLowerCase().includes(keyword) ||
+            String(item.kode ?? '').toLowerCase().includes(keyword) ||
+            String(item.barcode ?? '').toLowerCase().includes(keyword) ||
+            String(item.nomor_part ?? '').toLowerCase().includes(keyword)
 
         const cocokKategori =
             kategori.value === 'Semua kategori' ||
@@ -120,16 +129,17 @@ const filteredSpareparts = computed(() => {
             merek.value === 'Semua merek' ||
             item.merek === merek.value
 
+        const stok = Number(item.stok) || 0
+        const minimum = Number(item.minimum) || 0
+
         let cocokFilter = true
 
         if (activeFilter.value === 'menipis') {
-            cocokFilter =
-                item.stok > 0 &&
-                item.stok <= item.minimum
+            cocokFilter = isStokMenipis(item)
         } else if (activeFilter.value === 'habis') {
-            cocokFilter = item.stok === 0
+            cocokFilter = stok === 0
         } else if (activeFilter.value === 'ditinjau') {
-            cocokFilter = item.stok <= item.minimum
+            cocokFilter = stok <= minimum
         }
 
         return cocokSearch &&
@@ -149,8 +159,7 @@ const totalPages = computed(() =>
 )
 
 const paginatedSpareparts = computed(() => {
-    const start =
-        (currentPage.value - 1) * perPage.value
+    const start = (currentPage.value - 1) * perPage.value
 
     return filteredSpareparts.value.slice(
         start,
@@ -172,26 +181,38 @@ const endData = computed(() =>
 )
 
 const getStatus = (item) => {
-    if (item.stok === 0) return 'Stok habis'
-    if (item.stok <= item.minimum) return 'Menipis'
+    const stok = Number(item.stok) || 0
+
+    if (stok === 0) return 'Stok habis'
+    if (isStokMenipis(item)) return 'Menipis'
+
     return 'Tersedia'
 }
 
 const getStatusClass = (item) => {
-    if (item.stok === 0) return 'text-red-600'
-    if (item.stok <= item.minimum) return 'text-amber-500'
+    const stok = Number(item.stok) || 0
+
+    if (stok === 0) return 'text-red-600'
+    if (isStokMenipis(item)) return 'text-amber-500'
+
     return 'text-emerald-600'
 }
 
 const getProgressClass = (item) => {
-    if (item.stok === 0) return 'bg-red-500'
-    if (item.stok <= item.minimum) return 'bg-amber-500'
+    const stok = Number(item.stok) || 0
+
+    if (stok === 0) return 'bg-red-500'
+    if (isStokMenipis(item)) return 'bg-amber-500'
+
     return 'bg-emerald-500'
 }
 
 const getProgress = (item) => {
+    const stok = Number(item.stok) || 0
+    const minimum = Number(item.minimum) || 0
+
     return Math.min(
-        (item.stok / Math.max(item.minimum, 1)) * 100,
+        (stok / Math.max(minimum, 1)) * 100,
         100
     )
 }
@@ -203,6 +224,79 @@ const resetPage = () => {
 const setFilter = (filter) => {
     activeFilter.value = filter
     resetPage()
+}
+
+const openMenu = (item, event) => {
+    if (menuId.value === item.id) {
+        menuId.value = null
+        return
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect()
+    const menuWidth = 176
+    const menuHeight = 88
+    const left = Math.min(
+        window.innerWidth - menuWidth - 8,
+        Math.max(8, rect.right - menuWidth)
+    )
+    const top = rect.bottom + menuHeight + 8 > window.innerHeight
+        ? rect.top - menuHeight - 6
+        : rect.bottom + 6
+
+    menuPosition.value = { top, left }
+    menuId.value = item.id
+}
+
+const openDetail = (item) => {
+    if (!item) {
+        return
+    }
+
+    expandedId.value = expandedId.value === item.id ? null : item.id
+    menuId.value = null
+}
+
+const requestDelete = (item) => {
+    if (!item) {
+        return
+    }
+
+    menuId.value = null
+    deleteData.value = item
+}
+
+const confirmDelete = () => {
+    if (!deleteData.value || isDeleting.value) {
+        return
+    }
+
+    const item = deleteData.value
+
+    router.delete(`/sparepart/${item.id}`, {
+        preserveScroll: true,
+        onStart: () => {
+            isDeleting.value = true
+        },
+        onSuccess: () => {
+            deleteData.value = null
+            expandedId.value = expandedId.value === item.id
+                ? null
+                : expandedId.value
+
+            if (currentPage.value > totalPages.value) {
+                currentPage.value = totalPages.value
+            }
+        },
+        onError: (errors) => {
+            window.alert(
+                Object.values(errors).join('\n') ||
+                'Gagal menghapus sparepart.'
+            )
+        },
+        onFinish: () => {
+            isDeleting.value = false
+        },
+    })
 }
 </script>
 
@@ -587,6 +681,7 @@ const setFilter = (filter) => {
 
                                 <td class="px-2 py-5">
                                     <button
+                                        type="button"
                                         @click="expandedId = expandedId === item.id ? null : item.id"
                                         class="rounded p-1 text-slate-400 hover:text-emerald-600"
                                     >
@@ -635,11 +730,11 @@ const setFilter = (filter) => {
                                     <div class="flex flex-col items-end">
 
                                         <span class="font-medium text-slate-800">
-                                            {{ item.stok }} pcs
+                                            {{ formatJumlah(item.stok) }}
                                         </span>
 
                                         <span class="text-xs text-slate-500">
-                                            minimum {{ item.minimum }}
+                                            minimum {{ formatJumlah(item.minimum) }}
                                         </span>
 
                                         <div class="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-slate-200">
@@ -690,7 +785,9 @@ const setFilter = (filter) => {
                                         </button>
 
                                         <button
-                                            @click="expandedId = expandedId === item.id ? null : item.id"
+                                            type="button"
+                                            @click.stop="openMenu(item, $event)"
+                                            :aria-label="`Aksi untuk ${item.nama}`"
                                             class="text-slate-400 hover:text-emerald-600"
                                         >
                                             ⋮
@@ -713,21 +810,56 @@ const setFilter = (filter) => {
 
                                         <div>
                                             <p class="text-xs text-slate-400">
-                                                Barcode
+                                                Kode Sparepart
                                             </p>
-
                                             <p class="mt-1 font-medium text-slate-700">
-                                                {{ item.barcode }}
+                                                {{ item.kode || '—' }}
                                             </p>
                                         </div>
 
                                         <div>
                                             <p class="text-xs text-slate-400">
-                                                Harga Modal
+                                                Barcode
                                             </p>
 
                                             <p class="mt-1 font-medium text-slate-700">
-                                                Rp {{ formatRupiah(item.hargaModal) }}
+                                                {{ item.barcode || '—' }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Nomor Part / OEM
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                {{ item.nomor_part || '—' }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Kategori
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                {{ item.kategori || '—' }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Merek
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                {{ item.merek || '—' }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Satuan
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                {{ item.satuan || '—' }}
                                             </p>
                                         </div>
 
@@ -737,7 +869,7 @@ const setFilter = (filter) => {
                                             </p>
 
                                             <p class="mt-1 font-medium text-slate-700">
-                                                {{ item.lokasi }}
+                                                {{ item.lokasi || '—' }}
                                             </p>
                                         </div>
 
@@ -747,10 +879,86 @@ const setFilter = (filter) => {
                                             </p>
 
                                             <p class="mt-1 font-medium text-slate-700">
-                                                {{ item.minimum }} pcs
+                                                {{ formatJumlah(item.minimum) }}
                                             </p>
                                         </div>
 
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Stok
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                {{ formatJumlah(item.stok) }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Harga Jual
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                Rp {{ formatRupiah(item.hargaJual) }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Harga Modal Saat Ini
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                Rp {{ formatRupiah(item.hargaModal) }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Cocok Untuk
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                {{ item.cocok_untuk || '—' }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-xs text-slate-400">
+                                                Pengelolaan Stok
+                                            </p>
+                                            <p class="mt-1 font-medium text-slate-700">
+                                                {{ item.kelola_stok ? 'Aktif' : 'Tidak aktif' }}
+                                                <span v-if="item.boleh_pecahan">
+                                                    · Pecahan diizinkan
+                                                </span>
+                                            </p>
+                                        </div>
+
+                                        <div v-if="item.deskripsi" class="md:col-span-2">
+                                            <p class="text-xs text-slate-400">
+                                                Deskripsi
+                                            </p>
+                                            <p class="mt-1 whitespace-pre-line font-medium text-slate-700">
+                                                {{ item.deskripsi }}
+                                            </p>
+                                        </div>
+
+                                        <div v-if="item.catatan" class="md:col-span-2">
+                                            <p class="text-xs text-slate-400">
+                                                Catatan
+                                            </p>
+                                            <p class="mt-1 whitespace-pre-line font-medium text-slate-700">
+                                                {{ item.catatan }}
+                                            </p>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="mt-4 flex justify-end border-t border-slate-200 pt-3">
+                                        <button
+                                            type="button"
+                                            @click="emit('ubah', item)"
+                                            class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
+                                        >
+                                            Ubah Data
+                                        </button>
                                     </div>
 
                                 </td>
@@ -1243,6 +1451,75 @@ const setFilter = (filter) => {
 
             </div>
 
+        </div>
+
+        <Teleport to="body">
+            <div
+                v-if="menuId !== null"
+                class="fixed inset-0 z-[100]"
+                @click="menuId = null"
+            >
+                <div
+                    class="fixed z-[101] w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+                    :style="{
+                        top: `${menuPosition.top}px`,
+                        left: `${menuPosition.left}px`,
+                    }"
+                    @click.stop
+                >
+                    <button
+                        type="button"
+                        @click="openDetail(spareparts.find(item => item.id === menuId))"
+                        class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                        Detail
+                    </button>
+                    <button
+                        type="button"
+                        @click="requestDelete(spareparts.find(item => item.id === menuId))"
+                        class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+                    >
+                        Hapus
+                    </button>
+                </div>
+            </div>
+        </Teleport>
+
+        <div
+            v-if="deleteData"
+            class="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+            @click.self="!isDeleting && (deleteData = null)"
+        >
+            <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+                <div class="px-6 pt-6">
+                    <h2 class="text-lg font-semibold text-slate-900">
+                        Hapus sparepart?
+                    </h2>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-500">
+                        "{{ deleteData.nama }}" akan dihapus dari daftar.
+                        Riwayat stoknya juga akan dihapus.
+                    </p>
+                </div>
+
+                <div class="flex justify-end gap-3 px-6 py-5">
+                    <button
+                        type="button"
+                        @click="deleteData = null"
+                        :disabled="isDeleting"
+                        class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        @click="confirmDelete"
+                        :disabled="isDeleting"
+                        class="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                    >
+                        {{ isDeleting ? 'Menghapus...' : 'Ya, Hapus' }}
+                    </button>
+                </div>
+            </div>
         </div>
 
     </div>

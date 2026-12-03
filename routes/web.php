@@ -1,25 +1,23 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisteredWorkshopController;
+use App\Http\Controllers\JasaServisController;
+use App\Http\Controllers\KategoriBiayaController;
+use App\Http\Controllers\KategoriJasaController;
+use App\Http\Controllers\KategoriSparepartController;
+use App\Http\Controllers\KendaraanController;
+use App\Http\Controllers\LokasiStokController;
+use App\Http\Controllers\MerekSparepartController;
+use App\Http\Controllers\MerkKendaraanController;
+use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\SatuanSparepartController;
+use App\Http\Controllers\SparepartController;
+use App\Http\Controllers\SupplierController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-
-use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\RegisteredWorkshopController;
-use App\Http\Controllers\PelangganController;
-use App\Http\Controllers\KendaraanController;
-use App\Http\Controllers\JasaServisController;
-use App\Http\Controllers\KategoriJasaController;
-use App\Http\Controllers\SupplierController;
-use App\Http\Controllers\KategoriSparepartController;
-use App\Http\Controllers\MerekSparepartController;
-use App\Http\Controllers\LokasiStokController;
-use App\Http\Controllers\SatuanSparepartController;
-use App\Http\Controllers\SparepartController;
-use App\Http\Controllers\MerkKendaraanController;
-use App\Http\Controllers\KategoriBiayaController;
-
 
 // ========================================
 // HALAMAN UTAMA
@@ -29,7 +27,6 @@ Route::get('/', function () {
     return Inertia::render('Welcome');
 });
 
-
 // ========================================
 // DASHBOARD
 // ========================================
@@ -37,7 +34,6 @@ Route::get('/', function () {
 Route::get('/dashboard', function () {
     return Inertia::render('Beranda');
 })->middleware(['auth', 'verified'])->name('dashboard');
-
 
 // ========================================
 // LOGIN & LOGOUT
@@ -51,7 +47,6 @@ Route::post('/login', [LoginController::class, 'store']);
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth');
 
-
 // ========================================
 // REGISTER
 // ========================================
@@ -61,7 +56,6 @@ Route::get('/register', [RegisteredWorkshopController::class, 'create'])
 
 Route::post('/register', [RegisteredWorkshopController::class, 'store']);
 
-
 // ========================================
 // KASIR CEPAT
 // ========================================
@@ -69,7 +63,6 @@ Route::post('/register', [RegisteredWorkshopController::class, 'store']);
 Route::get('/kasir', function () {
     return Inertia::render('KasirCepat');
 })->name('kasir');
-
 
 // ========================================
 // TRANSAKSI SERVIS
@@ -83,7 +76,6 @@ Route::get('/servis/tambah', function () {
     return Inertia::render('TambahServis');
 })->name('servis.tambah');
 
-
 // ========================================
 // PELANGGAN & KENDARAAN
 // ========================================
@@ -93,7 +85,6 @@ Route::resource('pelanggan', PelangganController::class)
 
 Route::resource('kendaraan', KendaraanController::class)
     ->only(['store', 'update', 'destroy']);
-
 
 // ========================================
 // MASTER JASA SERVIS
@@ -117,7 +108,6 @@ Route::put('/jasa-servis/{jasaServi}', [JasaServisController::class, 'update'])
 Route::delete('/jasa-servis/{jasaServi}', [JasaServisController::class, 'destroy'])
     ->name('jasa-servis.destroy');
 
-
 // ========================================
 // KATEGORI JASA
 // ========================================
@@ -131,7 +121,6 @@ Route::put('/kategori-jasa/{kategoriJasa}', [KategoriJasaController::class, 'upd
 Route::delete('/kategori-jasa/{kategoriJasa}', [KategoriJasaController::class, 'destroy'])
     ->name('kategori-jasa.destroy');
 
-
 // ========================================
 // PEMBELIAN
 // ========================================
@@ -140,26 +129,29 @@ Route::get('/pembelian', function () {
     return Inertia::render('Pembelian');
 })->name('pembelian.index');
 
-
 // ========================================
 // SPAREPART
 // ========================================
 
-Route::get('/sparepart', [SparepartController::class, 'index'])
-    ->name('sparepart.index');
+Route::middleware('auth')->group(function () {
+    Route::get('/sparepart', [SparepartController::class, 'index'])
+        ->name('sparepart.index');
 
-Route::post('/sparepart', [SparepartController::class, 'store'])
-    ->name('sparepart.store');
+    Route::get('/sparepart/create', [SparepartController::class, 'create'])
+        ->name('sparepart.create');
 
-Route::put('/sparepart/{sparepart}', [SparepartController::class, 'update'])
-    ->name('sparepart.update');
+    Route::post('/sparepart', [SparepartController::class, 'store'])
+        ->name('sparepart.store');
 
-Route::patch('/sparepart/{sparepart}/status', [SparepartController::class, 'toggleStatus'])
-    ->name('sparepart.toggle-status');
+    Route::get('/sparepart/{sparepart}/edit', [SparepartController::class, 'edit'])
+        ->name('sparepart.edit');
 
-Route::delete('/sparepart/{sparepart}', [SparepartController::class, 'destroy'])
-    ->name('sparepart.destroy');
+    Route::put('/sparepart/{sparepart}', [SparepartController::class, 'update'])
+        ->name('sparepart.update');
 
+    Route::delete('/sparepart/{sparepart}', [SparepartController::class, 'destroy'])
+        ->name('sparepart.destroy');
+});
 
 // ========================================
 // SUPPLIER
@@ -185,7 +177,6 @@ Route::middleware('auth')->group(function () {
     Route::put('/supplier/{supplier}', [SupplierController::class, 'update'])
         ->name('supplier.update');
 
-
     // ========================================
     // KATEGORI SPAREPART
     // ========================================
@@ -204,7 +195,6 @@ Route::middleware('auth')->group(function () {
 
     Route::delete('/kategori-sparepart/{kategoriSparepart}', [KategoriSparepartController::class, 'destroy'])
         ->name('kategori-sparepart.destroy');
-
 
     // ========================================
     // MEREK SPAREPART
@@ -225,7 +215,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/merek-sparepart/{merekSparepart}', [MerekSparepartController::class, 'destroy'])
         ->name('merek-sparepart.destroy');
 
-
     // ========================================
     // LOKASI STOK
     // ========================================
@@ -244,7 +233,7 @@ Route::middleware('auth')->group(function () {
 
     Route::delete('/lokasi-stok/{lokasiStok}', [LokasiStokController::class, 'destroy'])
         ->name('lokasi-stok.destroy');
-    
+
     Route::get('/kategori-biaya', [KategoriBiayaController::class, 'index'])
         ->name('kategori-biaya.index');
 
@@ -259,8 +248,6 @@ Route::middleware('auth')->group(function () {
 
     Route::delete('/kategori-biaya/{kategoriBiaya}', [KategoriBiayaController::class, 'destroy'])
         ->name('kategori-biaya.destroy');
-
-
 
     // ========================================
     // LAPORAN
@@ -290,7 +277,6 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-
 // ========================================
 // VERIFIKASI EMAIL
 // ========================================
@@ -319,7 +305,6 @@ Route::post('/email/verification-notification', function (Request $request) {
 
 })->middleware(['auth', 'throttle:6,1'])->name('verification.send');
 
-
 // ========================================
 // MEKANIK
 // ========================================
@@ -327,7 +312,6 @@ Route::post('/email/verification-notification', function (Request $request) {
 Route::get('/mekanik', function () {
     return Inertia::render('Mekanik');
 })->name('mekanik.index');
-
 
 // ========================================
 // SATUAN SPAREPART
@@ -347,7 +331,6 @@ Route::patch('/satuan-sparepart/{satuanSparepart}/status', [SatuanSparepartContr
 
 Route::delete('/satuan-sparepart/{satuanSparepart}', [SatuanSparepartController::class, 'destroy'])
     ->name('satuan-sparepart.destroy');
-
 
 // ========================================
 // MERK KENDARAAN
