@@ -26,6 +26,7 @@ class SparepartPageTest extends TestCase
     {
         $user = User::factory()->create();
         $satuan = SatuanSparepart::create([
+            'user_id' => $user->id,
             'kode' => 'PCS',
             'nama' => 'pcs',
             'aktif' => true,
@@ -59,6 +60,7 @@ class SparepartPageTest extends TestCase
     {
         $user = User::factory()->create();
         $satuan = SatuanSparepart::create([
+            'user_id' => $user->id,
             'kode' => 'PCS',
             'nama' => 'pcs',
             'aktif' => true,
@@ -90,6 +92,7 @@ class SparepartPageTest extends TestCase
     {
         $user = User::factory()->create();
         $satuan = SatuanSparepart::create([
+            'user_id' => $user->id,
             'kode' => 'PCS',
             'nama' => 'pcs',
             'aktif' => true,
@@ -142,6 +145,7 @@ class SparepartPageTest extends TestCase
         $owner = User::factory()->create();
         $otherUser = User::factory()->create();
         $satuan = SatuanSparepart::create([
+            'user_id' => $owner->id,
             'kode' => 'PCS',
             'nama' => 'pcs',
             'aktif' => true,
@@ -175,6 +179,7 @@ class SparepartPageTest extends TestCase
     {
         $user = User::factory()->create();
         $satuan = SatuanSparepart::create([
+            'user_id' => $user->id,
             'kode' => 'PCS',
             'nama' => 'pcs',
             'aktif' => true,

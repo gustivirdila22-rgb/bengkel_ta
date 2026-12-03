@@ -6,7 +6,8 @@ import { X } from 'lucide-vue-next'
 const notification = ref(null)
 const page = usePage()
 let notificationTimeout
-let removeSuccessListener
+let removeFlashListener
+let removeErrorListener
 
 const dismiss = () => {
     clearTimeout(notificationTimeout)
@@ -15,6 +16,10 @@ const dismiss = () => {
 
 const displayNotification = (message, type = 'success') => {
     if (!message) return
+    if (
+        notification.value?.message === message &&
+        notification.value?.type === type
+    ) return
 
     notification.value = { message, type }
     clearTimeout(notificationTimeout)
@@ -26,24 +31,54 @@ const show = (event) => {
     displayNotification(message, type)
 }
 
-const showFlashSuccess = (event) => {
-    const message = event.detail.page.props.flash?.success
+const getErrorMessage = (flash, errors) => {
+    if (flash?.error || errors?.delete) {
+        return flash?.error || errors.delete
+    }
 
-    if (notification.value?.message === message) return
+    return errors && Object.keys(errors).length > 0
+        ? 'Ada isian yang belum lengkap atau tidak sesuai. Periksa kembali data Anda.'
+        : null
+}
 
-    displayNotification(message)
+const showFlashNotification = (event) => {
+    const { flash, errors } = event.detail.page.props
+    const errorMessage = getErrorMessage(flash, errors)
+
+    if (errorMessage) {
+        displayNotification(errorMessage, 'error')
+        return
+    }
+
+    displayNotification(flash?.success)
+}
+
+const showInertiaError = (event) => {
+    const pageProps = event.detail.page?.props
+    const errors = event.detail.errors || pageProps?.errors
+
+    displayNotification(
+        getErrorMessage(pageProps?.flash, errors),
+        'error'
+    )
 }
 
 onMounted(() => {
     window.addEventListener('app:notification', show)
 
-    removeSuccessListener = router.on('success', showFlashSuccess)
-    displayNotification(page.props.flash?.success)
+    removeFlashListener = router.on('success', showFlashNotification)
+    removeErrorListener = router.on('error', showInertiaError)
+    const errorMessage = getErrorMessage(page.props.flash, page.props.errors)
+    displayNotification(
+        errorMessage || page.props.flash?.success,
+        errorMessage ? 'error' : 'success'
+    )
 })
 
 onBeforeUnmount(() => {
     window.removeEventListener('app:notification', show)
-    removeSuccessListener?.()
+    removeFlashListener?.()
+    removeErrorListener?.()
     dismiss()
 })
 </script>

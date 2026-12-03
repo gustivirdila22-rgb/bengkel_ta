@@ -10,6 +10,7 @@ class SatuanSparepart extends Model
     protected $table = 'satuan_spareparts';
 
     protected $fillable = [
+        'user_id',
         'kode',
         'nama',
         'aktif',

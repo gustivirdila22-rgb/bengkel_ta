@@ -9,6 +9,7 @@ class MerkKendaraan extends Model
     protected $table = 'merk_kendaraans';
 
     protected $fillable = [
+        'user_id',
         'kode',
         'nama',
         'aktif',

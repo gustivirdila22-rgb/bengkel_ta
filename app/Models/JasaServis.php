@@ -10,6 +10,7 @@ class JasaServis extends Model
     protected $table = 'jasa_servis';
 
     protected $fillable = [
+        'user_id',
         'kode_jasa',
         'nama',
         'kategori_jasa_id',

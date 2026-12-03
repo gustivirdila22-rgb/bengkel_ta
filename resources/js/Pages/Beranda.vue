@@ -5,6 +5,13 @@ import { router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import LaporanIndex from '@/Pages/Laporan/Index.vue';
 
+const props = defineProps({
+  workshopName: {
+    type: String,
+    required: true,
+  },
+});
+
 const activeTab = ref('Ringkasan');
 
 const bukaServisBaru = () => {
@@ -19,27 +26,9 @@ const pilihTab = (tab) => {
     activeTab.value = tab;
 };
 
-const penjualan7Hari = [
-  { hari: 'Sen 10', nominal: 350000, height: '22%' },
-  { hari: 'Sel 11', nominal: 0, height: '4%' },
-  { hari: 'Rab 12', nominal: 180000, height: '14%' },
-  { hari: 'Kam 13', nominal: 120000, height: '10%' },
-  { hari: 'Jum 14', nominal: 90000, height: '8%' },
-  { hari: 'Sab 15', nominal: 148750, height: '12%' },
-  { hari: 'Sen 16', nominal: 1500000, height: '92%' },
-];
-
-const servisBerjalan = [
-  { plat: 'B 5566 HU', pelanggan: 'Fitri Handayani', tanggal: '06 November 2026', status: 'Menunggu', durasi: '9 hari 23 jam' },
-  { plat: 'B 7788 KLM', pelanggan: 'Dimas Arifin', tanggal: '28 Oktober 2026', status: 'Dikerjakan', durasi: '19 hari 1 jam' },
-  { plat: 'AD 11 AW', pelanggan: 'Gusti Pramana', tanggal: '27 Oktober 2026', status: 'Menunggu', durasi: '20 hari 2 jam' },
-];
-
-const tagihanBelumLunas = [
-  { plat: 'AD 121 BC', pelanggan: 'Pramana Setiawan', nominal: 'Rp 1.380.000' },
-  { plat: 'B 1122 BCD', pelanggan: 'Maya Puspita', nominal: 'Rp 1.450.000' },
-  { plat: 'B 6789 STU', pelanggan: 'Hendra Gunawan', nominal: 'Rp 2.480.000' },
-];
+const penjualan7Hari = [];
+const servisBerjalan = [];
+const tagihanBelumLunas = [];
 </script>
 
 <template>
@@ -49,16 +38,16 @@ const tagihanBelumLunas = [
       <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-xs">
         <div>
           <div class="flex flex-wrap items-center gap-2.5">
-            <span class="text-base font-bold text-slate-800">Siap jualan — tinggal 4 langkah lagi</span>
+            <span class="text-base font-bold text-slate-800">Mulai siapkan bengkel Anda</span>
             <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
               <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-              Sudah bisa jualan
+              Siap memulai
             </span>
           </div>
           <p class="mt-1 text-sm text-slate-500">
-            Wajib 4/4 · Sambil jalan 3/7 · <span class="font-medium text-slate-700">Berikutnya: Staf & hak aksesnya</span>
+            Tambahkan data pelanggan, kendaraan, jasa, dan sparepart untuk mulai menggunakan aplikasi.
           </p>
         </div>
         <button type="button" class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
@@ -115,7 +104,7 @@ const tagihanBelumLunas = [
                   <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
                 </svg>
               </div>
-              <h1 class="text-2xl font-bold tracking-tight">Selamat datang, Super Admin</h1>
+              <h1 class="text-2xl font-bold tracking-tight">Selamat datang, {{ props.workshopName }}</h1>
             </div>
 
             <p class="text-sm text-emerald-50/90 max-w-2xl leading-relaxed">
@@ -124,11 +113,10 @@ const tagihanBelumLunas = [
 
             <div class="flex flex-wrap items-center gap-2.5 pt-1 text-xs">
               <span class="rounded-full bg-white/15 px-3.5 py-1.5 font-medium">Peran: Owner</span>
-              <span class="rounded-full bg-white/15 px-3.5 py-1.5 font-medium">3 servis berjalan</span>
-              <span class="rounded-full bg-white/15 px-3.5 py-1.5 font-medium">3 tagihan belum lunas</span>
+              <span class="rounded-full bg-white/15 px-3.5 py-1.5 font-medium">0 servis berjalan</span>
+              <span class="rounded-full bg-white/15 px-3.5 py-1.5 font-medium">0 tagihan belum lunas</span>
             </div>
           </div>
-
           <button
             type="button"
             class="self-start md:self-center inline-flex items-center gap-2.5 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 transition"
@@ -141,7 +129,6 @@ const tagihanBelumLunas = [
           </button>
         </div>
       </div>
-
       <!-- 4. Konten Tab Ringkasan -->
       <template v-if="activeTab === 'Ringkasan'">
 
@@ -197,8 +184,8 @@ const tagihanBelumLunas = [
                   </svg>
                 </span>
               </div>
-              <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">Rp 2 jt</p>
-              <p class="mt-1.5 text-xs text-slate-500">2 nota selesai hari ini</p>
+              <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">Rp 0</p>
+              <p class="mt-1.5 text-xs text-slate-500">Belum ada transaksi hari ini</p>
             </div>
             <div class="mt-4">
               <svg class="h-7 w-full text-emerald-500" viewBox="0 0 120 24" fill="none">
@@ -221,8 +208,8 @@ const tagihanBelumLunas = [
                   </svg>
                 </span>
               </div>
-              <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">3</p>
-              <p class="mt-1.5 text-xs text-slate-500">1 sedang dikerjakan</p>
+              <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">0</p>
+              <p class="mt-1.5 text-xs text-slate-500">Belum ada kendaraan antre</p>
             </div>
             <div class="mt-8">
               <a href="#" class="inline-flex items-center gap-1 text-sm font-semibold text-sky-600 hover:underline">
@@ -243,7 +230,7 @@ const tagihanBelumLunas = [
                 </span>
               </div>
               <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">0 item</p>
-              <p class="mt-1.5 text-xs text-slate-500">2 barang lain sudah habis</p>
+              <p class="mt-1.5 text-xs text-slate-500">Belum ada sparepart</p>
             </div>
             <div class="mt-8">
               <a href="#" class="inline-flex items-center gap-1 text-sm font-semibold text-rose-600 hover:underline">
@@ -263,8 +250,8 @@ const tagihanBelumLunas = [
                   </svg>
                 </span>
               </div>
-              <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">Rp 454 jt</p>
-              <p class="mt-1.5 text-xs text-slate-500">Hari ini masuk Rp 2 jt · keluar Rp 0</p>
+              <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">Rp 0</p>
+              <p class="mt-1.5 text-xs text-slate-500">Belum ada transaksi kas</p>
             </div>
             <div class="mt-8">
               <a href="#" class="inline-flex items-center gap-1 text-sm font-semibold text-teal-600 hover:underline">
@@ -280,7 +267,7 @@ const tagihanBelumLunas = [
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
           </svg>
           <p>
-            Omzet hari ini <strong>Rp 2 jt</strong> dari 2 nota. <strong>2 sparepart habis</strong> — buat order ke supplier sekarang.
+            Belum ada aktivitas. Mulai dengan menambahkan data pelanggan dan sparepart bengkel Anda.
           </p>
         </div>
 
@@ -320,10 +307,10 @@ const tagihanBelumLunas = [
           <div class="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm text-slate-500">
             <span class="flex items-center gap-2">
               <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
-              Total 7 hari: <strong class="text-slate-800">Rp 2.388.750</strong>
+              Total 7 hari: <strong class="text-slate-800">Rp 0</strong>
             </span>
             <span>·</span>
-            <span>Jumlah nota: <strong class="text-slate-800">5 nota</strong></span>
+            <span>Jumlah nota: <strong class="text-slate-800">0 nota</strong></span>
           </div>
         </div>
 
@@ -376,11 +363,11 @@ const tagihanBelumLunas = [
           <div class="mt-4 flex flex-wrap items-center justify-center gap-6 text-sm text-slate-500">
             <span class="flex items-center gap-2">
               <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
-              Total pendapatan 6 bulan: <strong class="text-slate-800">Rp 583.162.000</strong>
+              Total pendapatan 6 bulan: <strong class="text-slate-800">Rp 0</strong>
             </span>
             <span class="flex items-center gap-2">
               <span class="h-2.5 w-2.5 rounded-full bg-teal-400"></span>
-              Total laba bersih 6 bulan: <strong class="text-slate-800">Rp 174.162.288,01</strong>
+              Total laba bersih 6 bulan: <strong class="text-slate-800">Rp 0</strong>
             </span>
           </div>
         </div>
@@ -400,7 +387,7 @@ const tagihanBelumLunas = [
               <a href="#" class="text-sm font-medium text-slate-500 hover:text-emerald-600">Lihat semua</a>
             </div>
 
-            <div class="divide-y divide-slate-100">
+            <div v-if="servisBerjalan.length" class="divide-y divide-slate-100">
               <div v-for="item in servisBerjalan" :key="item.plat" class="flex items-center justify-between py-4 first:pt-0 last:pb-0">
                 <div>
                   <p class="text-sm font-bold text-slate-800">{{ item.plat }}</p>
@@ -425,6 +412,7 @@ const tagihanBelumLunas = [
                 </div>
               </div>
             </div>
+            <p v-else class="py-4 text-sm text-slate-500">Belum ada servis berjalan.</p>
           </div>
 
           <!-- Tagihan Belum Lunas -->
@@ -439,7 +427,7 @@ const tagihanBelumLunas = [
               </div>
             </div>
 
-            <div class="divide-y divide-slate-100">
+            <div v-if="tagihanBelumLunas.length" class="divide-y divide-slate-100">
               <div v-for="item in tagihanBelumLunas" :key="item.plat" class="flex items-center justify-between py-4 first:pt-0 last:pb-0">
                 <div>
                   <p class="text-sm font-bold text-slate-800">{{ item.plat }}</p>
@@ -448,6 +436,7 @@ const tagihanBelumLunas = [
                 <p class="text-sm font-bold text-rose-500">{{ item.nominal }}</p>
               </div>
             </div>
+            <p v-else class="py-4 text-sm text-slate-500">Belum ada tagihan.</p>
           </div>
         </div>
 
@@ -475,14 +464,14 @@ const tagihanBelumLunas = [
                   fill="none"
                   stroke="#10b981"
                   stroke-width="3.8"
-                  stroke-dasharray="85.7 100"
+                  stroke-dasharray="0 100"
                   stroke-linecap="round"
                 />
               </svg>
               <div class="absolute text-center">
                 <p class="text-xs text-slate-400">Total</p>
-                <p class="text-2xl font-bold text-slate-800 leading-tight">76</p>
-                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-600">97.4%</span>
+                <p class="text-2xl font-bold text-slate-800 leading-tight">0</p>
+                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-600">0%</span>
               </div>
             </div>
 
@@ -491,7 +480,7 @@ const tagihanBelumLunas = [
                 <span class="flex items-center gap-2.5 text-slate-600">
                   <span class="h-3 w-3 rounded-full bg-emerald-500"></span> Aman
                 </span>
-                <span class="font-bold text-slate-800">74 barang</span>
+                <span class="font-bold text-slate-800">0 barang</span>
               </div>
 
               <div class="flex items-center justify-between">
@@ -505,7 +494,7 @@ const tagihanBelumLunas = [
                 <span class="flex items-center gap-2.5 text-slate-600">
                   <span class="h-3 w-3 rounded-full bg-rose-500"></span> Habis
                 </span>
-                <span class="font-bold text-slate-800">2 barang</span>
+                <span class="font-bold text-slate-800">0 barang</span>
               </div>
 
               <p class="pt-3 border-t border-slate-100 text-xs text-slate-500">

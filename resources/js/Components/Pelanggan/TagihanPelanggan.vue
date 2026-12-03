@@ -6,17 +6,8 @@ import { Search, Info, AlertCircle } from 'lucide-vue-next'
 const activeSubTab = ref('belum-lunas')
 const search = ref('')
 
-const tagihan = ref([
-    { id: 1, nota: 'TG-000378', pelanggan: 'Hendra Gunawan', tanggal: '10 September 2026', umur: 75, total: 2480000, dibayar: 0 },
-    { id: 2, nota: 'TG-000379', pelanggan: 'Maya Puspita', tanggal: '10 September 2026', umur: 75, total: 1450000, dibayar: 0 },
-    { id: 3, nota: 'TG-000403', pelanggan: 'Pramana Setiawan', tanggal: '27 Oktober 2026', umur: 28, total: 1380000, dibayar: 0 },
-])
-
-const uangMuka = ref([
-    { id: 1, nota: 'DP-000021', pelanggan: 'Agung Nugroho', tanggal: '17 November 2026', jumlah: 500000, status: 'Digunakan' },
-    { id: 2, nota: 'DP-000022', pelanggan: 'Ahmad Fauzi', tanggal: '18 November 2026', jumlah: 350000, status: 'Tersedia' },
-    { id: 3, nota: 'DP-000023', pelanggan: 'Anita Rahmawati', tanggal: '19 November 2026', jumlah: 750000, status: 'Tersedia' },
-])
+const tagihan = ref([])
+const uangMuka = ref([])
 
 const formatRupiah = (angka) =>
     new Intl.NumberFormat('id-ID', {

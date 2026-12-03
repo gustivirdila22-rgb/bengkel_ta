@@ -16,6 +16,17 @@ import {
 
 defineOptions({ layout: AppLayout })
 
+const props = defineProps({
+    pelangganList: {
+        type: Array,
+        default: () => [],
+    },
+    daftarKendaraan: {
+        type: Array,
+        default: () => [],
+    },
+})
+
 // DATA FORM
 const pelanggan = ref('')
 const kendaraan = ref('')
@@ -35,20 +46,6 @@ const kenaPpn = ref(false)
 
 const itemBaru = ref('')
 const pekerjaan = ref([])
-
-// DATA CONTOH
-const pelangganList = [
-    'Agung Nugroho',
-    'Ahmad Fauzi',
-    'Anita Rahmawati',
-    'Arif Budiman',
-]
-
-const daftarKendaraan = [
-    'Honda Beat - B 3344 EFG',
-    'Yamaha NMAX - B 9012 GHI',
-    'Honda Vario - B 3366 XYZ',
-]
 
 // PERHITUNGAN
 const totalJasa = computed(() =>
@@ -227,7 +224,7 @@ const pratinjau = () => {
 
                                 <datalist id="pelanggan-list">
                                     <option
-                                        v-for="item in pelangganList"
+                                        v-for="item in props.pelangganList"
                                         :key="item"
                                         :value="item"
                                     />
@@ -252,7 +249,7 @@ const pratinjau = () => {
                                 <option value="">Pilih kendaraan</option>
 
                                 <option
-                                    v-for="item in daftarKendaraan"
+                                    v-for="item in props.daftarKendaraan"
                                     :key="item"
                                     :value="item"
                                 >

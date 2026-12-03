@@ -10,6 +10,7 @@ class KategoriJasa extends Model
     protected $table = 'kategori_jasa';
 
     protected $fillable = [
+        'user_id',
         'kode_kategori',
         'nama',
         'aktif',

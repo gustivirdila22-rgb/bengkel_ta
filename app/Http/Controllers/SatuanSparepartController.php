@@ -12,9 +12,13 @@ class SatuanSparepartController extends Controller
     /**
      * Menampilkan halaman Master Satuan Sparepart.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $satuan = SatuanSparepart::withCount('spareparts')
+        $userId = $request->user()->id;
+        $satuan = SatuanSparepart::where('user_id', $userId)
+            ->withCount([
+                'spareparts' => fn ($query) => $query->where('user_id', $userId),
+            ])
             ->orderBy('nama')
             ->get()
             ->map(function ($item) {
@@ -37,12 +41,13 @@ class SatuanSparepartController extends Controller
      */
     public function store(Request $request)
     {
+        $userId = $request->user()->id;
         $validated = $request->validate([
             'kode' => [
                 'required',
                 'string',
                 'max:50',
-                'unique:satuan_spareparts,kode',
+                Rule::unique('satuan_spareparts', 'kode')->where('user_id', $userId),
             ],
             'nama' => [
                 'required',
@@ -56,6 +61,7 @@ class SatuanSparepartController extends Controller
         ]);
 
         SatuanSparepart::create([
+            'user_id' => $userId,
             'kode' => strtoupper($validated['kode']),
             'nama' => strtolower($validated['nama']),
             'aktif' => true,
@@ -70,12 +76,18 @@ class SatuanSparepartController extends Controller
      */
     public function update(Request $request, SatuanSparepart $satuanSparepart)
     {
+        abort_unless(
+            (int) $satuanSparepart->user_id === (int) $request->user()->id,
+            403
+        );
+
         $validated = $request->validate([
             'kode' => [
                 'required',
                 'string',
                 'max:50',
                 Rule::unique('satuan_spareparts', 'kode')
+                    ->where('user_id', $request->user()->id)
                     ->ignore($satuanSparepart->id),
             ],
             'nama' => [
@@ -101,10 +113,15 @@ class SatuanSparepartController extends Controller
     /**
      * Mengaktifkan atau menonaktifkan satuan.
      */
-    public function toggleStatus(SatuanSparepart $satuanSparepart)
+    public function toggleStatus(Request $request, SatuanSparepart $satuanSparepart)
     {
+        abort_unless(
+            (int) $satuanSparepart->user_id === (int) $request->user()->id,
+            403
+        );
+
         $satuanSparepart->update([
-            'aktif' => !$satuanSparepart->aktif,
+            'aktif' => ! $satuanSparepart->aktif,
         ]);
 
         return redirect()->route('satuan-sparepart.index')
@@ -114,8 +131,13 @@ class SatuanSparepartController extends Controller
     /**
      * Menghapus satuan.
      */
-    public function destroy(SatuanSparepart $satuanSparepart)
+    public function destroy(Request $request, SatuanSparepart $satuanSparepart)
     {
+        abort_unless(
+            (int) $satuanSparepart->user_id === (int) $request->user()->id,
+            403
+        );
+
         if ($satuanSparepart->spareparts()->exists()) {
             return redirect()->route('satuan-sparepart.index')
                 ->with('error', 'Satuan tidak dapat dihapus karena masih digunakan sparepart.');

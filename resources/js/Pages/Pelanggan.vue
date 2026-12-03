@@ -341,6 +341,8 @@ const tutupModal = () => {
 
         <RingkasanPelanggan
             v-else-if="activeTab === 'daftar' && activeSubTab === 'ringkasan'"
+            :pelanggans="props.pelanggans"
+            :kendaraans="props.kendaraans"
         />
 
         <DaftarKendaraan

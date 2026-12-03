@@ -143,7 +143,8 @@ class SparepartController extends Controller
                 ->orderBy('nama_lokasi')
                 ->get(['id', 'nama_lokasi']),
 
-            'satuanSparepart' => SatuanSparepart::where('aktif', true)
+            'satuanSparepart' => SatuanSparepart::where('user_id', $userId)
+                ->where('aktif', true)
                 ->orderBy('nama')
                 ->get(['id', 'nama']),
         ]);
@@ -206,10 +207,11 @@ class SparepartController extends Controller
                 ->orderBy('nama_lokasi')
                 ->get(['id', 'nama_lokasi']),
 
-            'satuanSparepart' => SatuanSparepart::where(function ($query) use ($sparepart) {
-                $query->where('aktif', true)
-                    ->orWhere('id', $sparepart->satuan_sparepart_id);
-            })
+            'satuanSparepart' => SatuanSparepart::where('user_id', $userId)
+                ->where(function ($query) use ($sparepart) {
+                    $query->where('aktif', true)
+                        ->orWhere('id', $sparepart->satuan_sparepart_id);
+                })
                 ->orderBy('nama')
                 ->get(['id', 'nama']),
         ]);
@@ -413,7 +415,8 @@ class SparepartController extends Controller
                 'required',
                 $referenceRule(
                     'satuan_spareparts',
-                    $sparepart?->satuan_sparepart_id
+                    $sparepart?->satuan_sparepart_id,
+                    true
                 ),
             ],
 
@@ -519,7 +522,9 @@ class SparepartController extends Controller
 
             $nomor++;
         } while (
-            Sparepart::where('kode_sparepart', $kode)->exists()
+            Sparepart::where('user_id', $userId)
+                ->where('kode_sparepart', $kode)
+                ->exists()
         );
 
         return $kode;

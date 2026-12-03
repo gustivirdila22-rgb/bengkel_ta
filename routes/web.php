@@ -16,6 +16,8 @@ use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\SatuanSparepartController;
 use App\Http\Controllers\SparepartController;
 use App\Http\Controllers\SupplierController;
+use App\Models\Kendaraan;
+use App\Models\Pelanggan;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -33,8 +35,10 @@ Route::get('/', function () {
 // DASHBOARD
 // ========================================
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Beranda');
+Route::get('/dashboard', function (Request $request) {
+    return Inertia::render('Beranda', [
+        'workshopName' => $request->user()->workshop_name,
+    ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 // ========================================
@@ -64,7 +68,7 @@ Route::post('/register', [RegisteredWorkshopController::class, 'store']);
 
 Route::get('/kasir', function () {
     return Inertia::render('KasirCepat');
-})->name('kasir');
+})->middleware('auth')->name('kasir');
 
 // ========================================
 // TRANSAKSI SERVIS
@@ -72,42 +76,62 @@ Route::get('/kasir', function () {
 
 Route::get('/servis', function () {
     return Inertia::render('Servis');
-})->name('servis');
+})->middleware('auth')->name('servis');
 
-Route::get('/servis/tambah', function () {
-    return Inertia::render('TambahServis');
-})->name('servis.tambah');
+Route::get('/servis/tambah', function (Request $request) {
+    $userId = $request->user()->id;
+
+    return Inertia::render('TambahServis', [
+        'pelangganList' => Pelanggan::where('user_id', $userId)
+            ->orderBy('nama')
+            ->pluck('nama'),
+        'daftarKendaraan' => Kendaraan::where('user_id', $userId)
+            ->orderBy('nomor_polisi')
+            ->get()
+            ->map(fn (Kendaraan $kendaraan): string => trim(
+                "{$kendaraan->merek} {$kendaraan->tipe} - {$kendaraan->nomor_polisi}"
+            )),
+    ]);
+})->middleware('auth')->name('servis.tambah');
 
 // ========================================
 // PELANGGAN & KENDARAAN
 // ========================================
 
 Route::resource('pelanggan', PelangganController::class)
-    ->only(['index', 'store', 'update', 'destroy']);
+    ->only(['index', 'store', 'update', 'destroy'])
+    ->middleware('auth');
 
 Route::resource('kendaraan', KendaraanController::class)
-    ->only(['store', 'update', 'destroy']);
+    ->only(['store', 'update', 'destroy'])
+    ->middleware('auth');
 
 // ========================================
 // MASTER JASA SERVIS
 // ========================================
 
 Route::get('/jasa-servis', [JasaServisController::class, 'index'])
+    ->middleware('auth')
     ->name('jasa-servis.index');
 
 Route::get('/jasa-servis/create', [JasaServisController::class, 'create'])
+    ->middleware('auth')
     ->name('jasa-servis.create');
 
 Route::post('/jasa-servis', [JasaServisController::class, 'store'])
+    ->middleware('auth')
     ->name('jasa-servis.store');
 
 Route::get('/jasa-servis/{jasaServi}/edit', [JasaServisController::class, 'edit'])
+    ->middleware('auth')
     ->name('jasa-servis.edit');
 
 Route::put('/jasa-servis/{jasaServi}', [JasaServisController::class, 'update'])
+    ->middleware('auth')
     ->name('jasa-servis.update');
 
 Route::delete('/jasa-servis/{jasaServi}', [JasaServisController::class, 'destroy'])
+    ->middleware('auth')
     ->name('jasa-servis.destroy');
 
 // ========================================
@@ -115,12 +139,15 @@ Route::delete('/jasa-servis/{jasaServi}', [JasaServisController::class, 'destroy
 // ========================================
 
 Route::post('/kategori-jasa', [KategoriJasaController::class, 'store'])
+    ->middleware('auth')
     ->name('kategori-jasa.store');
 
 Route::put('/kategori-jasa/{kategoriJasa}', [KategoriJasaController::class, 'update'])
+    ->middleware('auth')
     ->name('kategori-jasa.update');
 
 Route::delete('/kategori-jasa/{kategoriJasa}', [KategoriJasaController::class, 'destroy'])
+    ->middleware('auth')
     ->name('kategori-jasa.destroy');
 
 // ========================================
@@ -129,7 +156,7 @@ Route::delete('/kategori-jasa/{kategoriJasa}', [KategoriJasaController::class, '
 
 Route::get('/pembelian', function () {
     return Inertia::render('Pembelian');
-})->name('pembelian.index');
+})->middleware('auth')->name('pembelian.index');
 
 // ========================================
 // SPAREPART
@@ -300,18 +327,23 @@ Route::middleware('auth')->group(function () {
 // ========================================
 
 Route::get('/satuan-sparepart', [SatuanSparepartController::class, 'index'])
+    ->middleware('auth')
     ->name('satuan-sparepart.index');
 
 Route::post('/satuan-sparepart', [SatuanSparepartController::class, 'store'])
+    ->middleware('auth')
     ->name('satuan-sparepart.store');
 
 Route::put('/satuan-sparepart/{satuanSparepart}', [SatuanSparepartController::class, 'update'])
+    ->middleware('auth')
     ->name('satuan-sparepart.update');
 
 Route::patch('/satuan-sparepart/{satuanSparepart}/status', [SatuanSparepartController::class, 'toggleStatus'])
+    ->middleware('auth')
     ->name('satuan-sparepart.toggle-status');
 
 Route::delete('/satuan-sparepart/{satuanSparepart}', [SatuanSparepartController::class, 'destroy'])
+    ->middleware('auth')
     ->name('satuan-sparepart.destroy');
 
 // ========================================
@@ -319,18 +351,23 @@ Route::delete('/satuan-sparepart/{satuanSparepart}', [SatuanSparepartController:
 // ========================================
 
 Route::get('/merk-kendaraan', [MerkKendaraanController::class, 'index'])
+    ->middleware('auth')
     ->name('merk-kendaraan.index');
 
 Route::post('/merk-kendaraan', [MerkKendaraanController::class, 'store'])
+    ->middleware('auth')
     ->name('merk-kendaraan.store');
 
 Route::put('/merk-kendaraan/{merkKendaraan}', [MerkKendaraanController::class, 'update'])
+    ->middleware('auth')
     ->name('merk-kendaraan.update');
 
 Route::patch('/merk-kendaraan/{merkKendaraan}/status', [MerkKendaraanController::class, 'toggleStatus'])
+    ->middleware('auth')
     ->name('merk-kendaraan.toggle-status');
 
 Route::delete('/merk-kendaraan/{merkKendaraan}', [MerkKendaraanController::class, 'destroy'])
+    ->middleware('auth')
     ->name('merk-kendaraan.destroy');
 
 // ========================================

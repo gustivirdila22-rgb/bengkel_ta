@@ -1,28 +1,30 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Users, CarFront, Wrench, Wallet, TrendingUp } from 'lucide-vue-next'
+import { Users, CarFront, Wrench, Wallet } from 'lucide-vue-next'
 
 const periode = ref('Bulan ini')
 
-const statistik = [
-    { label: 'Total pelanggan', nilai: '46', keterangan: 'Pelanggan terdaftar', icon: Users },
-    { label: 'Total kendaraan', nilai: '49', keterangan: 'Kendaraan terdaftar', icon: CarFront },
-    { label: 'Total servis', nilai: '128', keterangan: 'Transaksi servis', icon: Wrench },
-    { label: 'Total transaksi', nilai: 'Rp 18,5 jt', keterangan: 'Nilai transaksi', icon: Wallet },
-]
+const props = defineProps({
+    pelanggans: {
+        type: Array,
+        default: () => [],
+    },
+    kendaraans: {
+        type: Array,
+        default: () => [],
+    },
+})
 
-const pelangganTeratas = [
-    { nama: 'Agung Nugroho', kendaraan: 'B 3344 EFG', servis: 13, transaksi: 'Rp 3.250.000' },
-    { nama: 'Anita Rahmawati', kendaraan: 'B 3366 XYZ', servis: 12, transaksi: 'Rp 2.850.000' },
-    { nama: 'Maya Puspita', kendaraan: 'B 1122 BCD', servis: 9, transaksi: 'Rp 2.100.000' },
-    { nama: 'Ahmad Fauzi', kendaraan: 'B 9012 GHI', servis: 7, transaksi: 'Rp 1.750.000' },
-]
+const statistik = computed(() => [
+    { label: 'Total pelanggan', nilai: props.pelanggans.length, keterangan: 'Pelanggan terdaftar', icon: Users },
+    { label: 'Total kendaraan', nilai: props.kendaraans.length, keterangan: 'Kendaraan terdaftar', icon: CarFront },
+    { label: 'Total servis', nilai: 0, keterangan: 'Transaksi servis', icon: Wrench },
+    { label: 'Total transaksi', nilai: 'Rp 0', keterangan: 'Nilai transaksi', icon: Wallet },
+])
 
-const sumberPelanggan = [
-    { label: 'Pelanggan baru', jumlah: 12, persen: 26 },
-    { label: 'Pelanggan kembali', jumlah: 34, persen: 74 },
-]
+const pelangganTeratas = []
+const sumberPelanggan = []
 </script>
 
 <template>
@@ -87,17 +89,9 @@ const sumberPelanggan = [
                     </div>
                 </div>
 
-                <div class="mt-6 rounded-xl bg-emerald-50 p-4">
-                    <div class="flex items-center gap-2 text-emerald-700">
-                        <TrendingUp :size="18" />
-                        <span class="text-sm font-semibold">
-                            Pelanggan kembali mendominasi
-                        </span>
-                    </div>
-                    <p class="mt-1 text-sm text-emerald-700">
-                        74% pelanggan sudah pernah melakukan servis sebelumnya.
-                    </p>
-                </div>
+                <p v-if="!sumberPelanggan.length" class="mt-4 text-sm text-slate-500">
+                    Belum ada data riwayat pelanggan.
+                </p>
             </section>
 
             <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -105,7 +99,7 @@ const sumberPelanggan = [
                     Pelanggan paling aktif
                 </h2>
 
-                <div class="divide-y divide-slate-100">
+                <div v-if="pelangganTeratas.length" class="divide-y divide-slate-100">
                     <div
                         v-for="(item, index) in pelangganTeratas"
                         :key="item.nama"
@@ -125,12 +119,14 @@ const sumberPelanggan = [
                                 </p>
                             </div>
                         </div>
-
                         <span class="shrink-0 text-sm font-medium text-slate-700">
                             {{ item.transaksi }}
                         </span>
                     </div>
                 </div>
+                <p v-else class="text-sm text-slate-500">
+                    Belum ada riwayat servis pelanggan.
+                </p>
             </section>
         </div>
     </div>

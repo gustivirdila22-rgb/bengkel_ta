@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Pelanggan extends Model
 {
     protected $fillable = [
+        'user_id',
         'nama',
         'no_hp',
         'alamat',
