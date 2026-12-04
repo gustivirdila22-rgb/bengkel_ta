@@ -1,6 +1,6 @@
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import LaporanIndex from '@/Pages/Laporan/Index.vue';
@@ -10,9 +10,17 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  kasirAccounts: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const activeTab = ref('Ringkasan');
+const totalUangKasir = computed(() =>
+  props.kasirAccounts.reduce((total, account) => total + account.amount, 0)
+);
+const formatRupiah = (value) => `Rp ${Math.round(value).toLocaleString('id-ID')}`;
 
 const bukaServisBaru = () => {
     router.visit('/servis/tambah');
@@ -243,15 +251,21 @@ const tagihanBelumLunas = [];
           <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
             <div>
               <div class="flex items-center justify-between">
-                <span class="text-sm font-medium text-slate-500">Saldo kas dan bank</span>
+                <span class="text-sm font-medium text-slate-500">Uang masuk kasir</span>
                 <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
                   <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                   </svg>
                 </span>
               </div>
-              <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">Rp 0</p>
-              <p class="mt-1.5 text-xs text-slate-500">Belum ada transaksi kas</p>
+              <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">{{ formatRupiah(totalUangKasir) }}</p>
+              <p class="mt-1 text-xs text-slate-500">Akumulasi penerimaan kasir</p>
+              <div class="mt-2 space-y-1">
+                <p v-for="account in kasirAccounts" :key="account.code" class="flex justify-between gap-2 text-xs text-slate-500">
+                  <span>{{ account.label }}</span>
+                  <span>{{ formatRupiah(account.amount) }}</span>
+                </p>
+              </div>
             </div>
             <div class="mt-8">
               <a href="#" class="inline-flex items-center gap-1 text-sm font-semibold text-teal-600 hover:underline">

@@ -4,6 +4,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisteredWorkshopController;
 use App\Http\Controllers\JasaServisController;
+use App\Http\Controllers\KasirTransaksiController;
 use App\Http\Controllers\KategoriBiayaController;
 use App\Http\Controllers\KategoriJasaController;
 use App\Http\Controllers\KategoriSparepartController;
@@ -16,10 +17,12 @@ use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\SatuanSparepartController;
 use App\Http\Controllers\SparepartController;
 use App\Http\Controllers\SupplierController;
+use App\Models\KasirPembayaran;
 use App\Models\Kendaraan;
 use App\Models\Pelanggan;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -36,8 +39,23 @@ Route::get('/', function () {
 // ========================================
 
 Route::get('/dashboard', function (Request $request) {
+    $accountTotals = KasirPembayaran::query()
+        ->where('user_id', $request->user()->id)
+        ->select('akun_tujuan', DB::raw('SUM(jumlah) as total'))
+        ->groupBy('akun_tujuan')
+        ->pluck('total', 'akun_tujuan');
+
     return Inertia::render('Beranda', [
         'workshopName' => $request->user()->workshop_name,
+        'kasirAccounts' => collect([
+            'qris_bengkel' => 'QRIS Bengkel',
+            'bank_operasional' => 'Bank Operasional',
+            'kas_bengkel' => 'Kas Bengkel',
+        ])->map(fn (string $label, string $code): array => [
+            'code' => $code,
+            'label' => $label,
+            'amount' => (float) $accountTotals->get($code, 0),
+        ])->values(),
     ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -66,9 +84,13 @@ Route::post('/register', [RegisteredWorkshopController::class, 'store']);
 // KASIR CEPAT
 // ========================================
 
-Route::get('/kasir', function () {
-    return Inertia::render('KasirCepat');
-})->middleware('auth')->name('kasir');
+Route::middleware('auth')->prefix('kasir')->name('kasir.')->group(function () {
+    Route::get('/', [KasirTransaksiController::class, 'index'])
+        ->name('index');
+
+    Route::post('/checkout', [KasirTransaksiController::class, 'checkout'])
+        ->name('checkout');
+});
 
 // ========================================
 // TRANSAKSI SERVIS

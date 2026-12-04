@@ -6,10 +6,10 @@ import {
     ChevronDown,
     ChevronRight,
     ChevronLeft,
-    MessageCircle,
     FileText,
     Download,
     Info,
+    MessageCircle,
 } from 'lucide-vue-next'
 
 const search = ref('')
@@ -17,35 +17,26 @@ const activeFilter = ref('Semua')
 const currentPage = ref(1)
 const perPage = ref(20)
 const expandedRow = ref(null)
+const selectedPayment = ref(null)
+const whatsappPhone = ref('')
+const props = defineProps({
+    payments: { type: Array, default: () => [] },
+    cashAccounts: { type: Array, default: () => [] },
+    transactions: { type: Array, default: () => [] },
+    workshopName: { type: String, default: 'Bengkel' },
+})
 
-const payments = ref([
-    { code: 'BYR-000483', date: '16 November 2026', customer: 'Pelanggan Umum', method: 'QRIS', amount: 985000, status: 'Selesai', note: 'KSR-000200' },
-    { code: 'BYR-000482', date: '16 November 2026', customer: 'Pelanggan Umum', method: 'QRIS', amount: 985000, status: 'Selesai', note: 'KSR-000199' },
-    { code: 'BYR-000481', date: '12 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 138750, status: 'Selesai', note: 'KSR-000198' },
-    { code: 'BYR-000479', date: '10 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 125000, status: 'Selesai', note: 'KSR-000197' },
-    { code: 'BYR-000480', date: '10 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 125000, status: 'Selesai', note: 'KSR-000196' },
-    { code: 'BYR-000476', date: '04 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 125000, status: 'Selesai', note: 'KSR-000194' },
-    { code: 'BYR-000475', date: '04 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 125000, status: 'Selesai', note: 'KSR-000193' },
-    { code: 'BYR-000478', date: '04 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 125000, status: 'Selesai', note: 'KSR-000192' },
-    { code: 'BYR-000477', date: '04 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 125000, status: 'Selesai', note: 'KSR-000191' },
-    { code: 'BYR-000474', date: '04 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 985000, status: 'Selesai', note: 'KSR-000190' },
-    { code: 'BYR-000473', date: '02 November 2026', customer: 'Agen Oli Makmur Sentosa', method: 'Tunai', amount: 6000000, status: 'Selesai', note: 'KSR-000189' },
-    { code: 'BYR-000472', date: '02 November 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 1110000, status: 'Selesai', note: 'KSR-000188' },
-    { code: 'BYR-000471', date: '30 Oktober 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 12500000, status: 'Selesai', note: 'KSR-000186' },
-    { code: 'BYR-000470', date: '30 Oktober 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 5910000, status: 'Selesai', note: 'KSR-000185' },
-    { code: 'BYR-000469', date: '30 Oktober 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 1580000, status: 'Selesai', note: 'KSR-000184' },
-    { code: 'BYR-000468', date: '28 Oktober 2026', customer: 'Bagus Wicaksono', method: 'Tunai', amount: 532000, status: 'Selesai', note: 'KSR-000183' },
-    { code: 'BYR-000467', date: '23 Oktober 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 95000, status: 'Selesai', note: 'KSR-000183' },
-    { code: 'BYR-000465', date: '23 Oktober 2026', customer: 'Pelanggan Umum', method: 'Tunai', amount: 240000, status: 'Selesai', note: 'KSR-000182' },
-    { code: 'BYR-000466', date: '23 Oktober 2026', customer: 'Ratna Juwita', method: 'Tunai', amount: 898000, status: 'Selesai', note: 'KSR-000181' },
-    { code: 'BYR-000464', date: '21 Oktober 2026', customer: 'Arif Budiman', method: 'Tunai', amount: 1410000, status: 'Selesai', note: 'KSR-000180' },
+const payments = computed(() => props.payments)
+const transactionsByNote = computed(() =>
+    new Map(props.transactions.map(transaction => [transaction.code, transaction]))
+)
+const filters = computed(() => [
+    { name: 'Semua', count: payments.value.length },
+    { name: 'Selesai', count: payments.value.filter(payment => payment.status === 'Selesai').length },
 ])
-
-const filters = [
-    { name: 'Semua', count: 483 },
-    { name: 'Selesai', count: 483 },
-    { name: 'Dibatalkan', count: 0 },
-]
+const totalAmount = computed(() =>
+    payments.value.reduce((sum, payment) => sum + payment.amount, 0)
+)
 
 const filteredPayments = computed(() => {
     return payments.value.filter(payment => {
@@ -55,12 +46,12 @@ const filteredPayments = computed(() => {
             payment.code.toLowerCase().includes(keyword) ||
             payment.customer.toLowerCase().includes(keyword) ||
             payment.note.toLowerCase().includes(keyword) ||
-            payment.method.toLowerCase().includes(keyword)
+            payment.method.toLowerCase().includes(keyword) ||
+            payment.account.toLowerCase().includes(keyword)
 
         const matchesFilter =
             activeFilter.value === 'Semua' ||
-            (activeFilter.value === 'Selesai' && payment.status === 'Selesai') ||
-            (activeFilter.value === 'Dibatalkan' && payment.status === 'Dibatalkan')
+            (activeFilter.value === 'Selesai' && payment.status === 'Selesai')
 
         return matchesSearch && matchesFilter
     })
@@ -79,6 +70,67 @@ const formatRupiah = (value) => {
     return 'Rp ' + Math.round(value).toLocaleString('id-ID')
 }
 
+const transactionForPayment = (payment) => transactionsByNote.value.get(payment.note)
+
+const openWhatsappDialog = (payment) => {
+    selectedPayment.value = payment
+    whatsappPhone.value = transactionForPayment(payment)?.phone ?? ''
+}
+
+const closeWhatsappDialog = () => {
+    selectedPayment.value = null
+    whatsappPhone.value = ''
+}
+
+const buildWhatsappUrl = (payment, phoneValue) => {
+    const transaction = transactionForPayment(payment)
+    const digits = String(phoneValue ?? '').replace(/\D/g, '')
+    const phone = digits.startsWith('0') ? `62${digits.slice(1)}` : digits
+
+    if (phone.length < 9) return null
+
+    const lines = transaction
+        ? [
+            props.workshopName,
+            `Nota ${transaction.code}`,
+            `Tanggal: ${transaction.date}`,
+            `Pelanggan: ${transaction.customer}`,
+            ...(transaction.plate ? [`Nopol: ${transaction.plate}`] : []),
+            '',
+            ...transaction.items.map(item =>
+                `${item.name} x${item.quantity} - ${formatRupiah(item.subtotal)}`
+            ),
+            `Subtotal: ${formatRupiah(transaction.subtotal)}`,
+            ...(transaction.discount > 0 ? [`Diskon: ${formatRupiah(transaction.discount)}`] : []),
+            ...(transaction.tax > 0 ? [`PPN: ${formatRupiah(transaction.tax)}`] : []),
+            `Total: ${formatRupiah(transaction.total)}`,
+            `Status: ${transaction.status}`,
+            `Pembayaran: ${transaction.methodLabel} (${transaction.accountLabel})`,
+            `Diterima: ${formatRupiah(transaction.received)}`,
+            `Kembalian: ${formatRupiah(transaction.change)}`,
+        ]
+        : [
+            props.workshopName,
+            `Nota ${payment.note}`,
+            `Pelanggan: ${payment.customer}`,
+            `Tanggal pembayaran: ${payment.date}`,
+            `Metode: ${payment.method}`,
+            `Masuk ke: ${payment.account}`,
+            `Jumlah: ${formatRupiah(payment.amount)}`,
+            `Diterima: ${formatRupiah(payment.received)}`,
+            `Kembalian: ${formatRupiah(payment.change)}`,
+        ]
+    const recipient = phone.length >= 9 ? phone : ''
+
+    return `https://wa.me/${recipient}?text=${encodeURIComponent(lines.join('\n'))}`
+}
+
+const whatsappUrl = computed(() => {
+    if (!selectedPayment.value) return null
+
+    return buildWhatsappUrl(selectedPayment.value, whatsappPhone.value)
+})
+
 const changeFilter = (filter) => {
     activeFilter.value = filter
     currentPage.value = 1
@@ -91,6 +143,7 @@ const exportExcel = () => {
         'Tanggal',
         'Pelanggan',
         'Metode',
+        'Akun tujuan',
         'Jumlah',
         'Status',
         'Nomor Nota',
@@ -101,6 +154,7 @@ const exportExcel = () => {
         payment.date,
         payment.customer,
         payment.method,
+        payment.account,
         payment.amount,
         payment.status,
         payment.note,
@@ -164,7 +218,7 @@ const exportPdf = () => {
                 </p>
 
                 <p class="mt-2 text-xl font-bold text-[#293c32]">
-                    Rp 834.284.750
+                    {{ formatRupiah(totalAmount) }}
                 </p>
 
                 <p class="mt-1 text-sm text-slate-400">
@@ -178,7 +232,7 @@ const exportPdf = () => {
                 </p>
 
                 <p class="mt-2 text-xl font-bold text-emerald-700">
-                    483
+                    {{ payments.length }}
                 </p>
 
                 <p class="mt-1 text-sm text-slate-400">
@@ -187,17 +241,17 @@ const exportPdf = () => {
             </div>
 
             <div class="rounded-2xl border border-[#e8eee8] bg-white p-5 shadow-sm">
-                <p class="text-sm text-slate-500">
-                    Pembayaran dibatalkan
-                </p>
-
-                <p class="mt-2 text-xl font-bold text-slate-700">
-                    0
-                </p>
-
-                <p class="mt-1 text-sm text-slate-400">
-                    Tidak ada pembatalan
-                </p>
+                <p class="text-sm text-slate-500">Total uang masuk per akun</p>
+                <div class="mt-3 space-y-2">
+                    <div
+                        v-for="account in cashAccounts"
+                        :key="account.code"
+                        class="flex justify-between gap-3 text-sm"
+                    >
+                        <span class="text-slate-500">{{ account.label }}</span>
+                        <span class="font-semibold text-slate-700">{{ formatRupiah(account.balance) }}</span>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -350,14 +404,17 @@ const exportPdf = () => {
                                     </span>
                                 </td>
 
-                                <td class="whitespace-nowrap px-4 py-5 text-right">
-                                    <button
-                                        @click="expandedRow = expandedRow === payment.code ? null : payment.code"
-                                        class="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
-                                    >
-                                        <FileText class="h-4 w-4" />
-                                        Detail
-                                    </button>
+                                <td class="px-4 py-5">
+                                    <div class="flex flex-wrap justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            @click="openWhatsappDialog(payment)"
+                                            class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
+                                        >
+                                            <MessageCircle class="h-4 w-4" />
+                                            Kirim nota ke WhatsApp
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
 
@@ -416,6 +473,27 @@ const exportPdf = () => {
 
                                             <p class="mt-1 text-base font-semibold text-slate-700">
                                                 {{ payment.method }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-sm text-slate-400">Akun penerima</p>
+                                            <p class="mt-1 text-base font-semibold text-slate-700">
+                                                {{ payment.account }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-sm text-slate-400">Uang diterima</p>
+                                            <p class="mt-1 text-base font-semibold text-slate-700">
+                                                {{ formatRupiah(payment.received) }}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <p class="text-sm text-slate-400">Kembalian</p>
+                                            <p class="mt-1 text-base font-semibold text-slate-700">
+                                                {{ formatRupiah(payment.change) }}
                                             </p>
                                         </div>
 
@@ -502,6 +580,59 @@ const exportPdf = () => {
                 </div>
             </div>
         </section>
+
+        <div
+            v-if="selectedPayment"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+            @click.self="closeWhatsappDialog"
+        >
+            <section class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                <h2 class="text-lg font-bold text-slate-800">Kirim nota ke WhatsApp</h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    Nota {{ selectedPayment.note }} · {{ selectedPayment.customer }}
+                </p>
+
+                <label class="mt-5 block text-sm font-medium text-slate-700">
+                    Nomor telepon WhatsApp
+                    <input
+                        v-model="whatsappPhone"
+                        type="tel"
+                        autocomplete="tel"
+                        placeholder="08xxxxxxxxxx"
+                        class="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 outline-none focus:border-emerald-500"
+                    />
+                </label>
+
+                <div class="mt-5 grid grid-cols-2 gap-2">
+                    <button
+                        type="button"
+                        @click="closeWhatsappDialog"
+                        class="rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                        Tutup
+                    </button>
+                    <a
+                        v-if="whatsappUrl"
+                        :href="whatsappUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-3 py-3 text-sm font-semibold text-white hover:bg-green-700"
+                    >
+                        <MessageCircle class="h-4 w-4" />
+                        Kirim nota
+                    </a>
+                    <button
+                        v-else
+                        type="button"
+                        disabled
+                        class="rounded-xl bg-slate-100 px-3 py-3 text-sm font-semibold text-slate-400"
+                    >
+                        Kirim nota
+                    </button>
+                </div>
+            </section>
+        </div>
+
     </div>
 </template>
 

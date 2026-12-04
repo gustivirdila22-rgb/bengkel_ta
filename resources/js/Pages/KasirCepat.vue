@@ -14,6 +14,15 @@ import KasirTransaksi from '@/Components/Kasir/KasirTransaksi.vue'
 import NotaKasir from '@/Components/Kasir/NotaKasir.vue'
 import RiwayatPembayaran from '@/Components/Kasir/RiwayatPembayaran.vue'
 
+defineProps({
+    workshopName: { type: String, default: 'Bengkel' },
+    spareparts: { type: Array, default: () => [] },
+    pelanggans: { type: Array, default: () => [] },
+    transactions: { type: Array, default: () => [] },
+    payments: { type: Array, default: () => [] },
+    cashAccounts: { type: Array, default: () => [] },
+})
+
 defineOptions({
     layout: AppLayout,
 })
@@ -76,14 +85,24 @@ const tabs = [
         <div>
             <KasirTransaksi
                 v-if="activeTab === 'Kasir Cepat'"
+                :workshop-name="workshopName"
+                :spareparts="spareparts"
+                :pelanggans="pelanggans"
+                :transactions="transactions"
             />
 
             <NotaKasir
                 v-else-if="activeTab === 'Nota Kasir'"
+                :workshop-name="workshopName"
+                :transactions="transactions"
             />
 
             <RiwayatPembayaran
                 v-else-if="activeTab === 'Riwayat Pembayaran'"
+                :payments="payments"
+                :cash-accounts="cashAccounts"
+                :transactions="transactions"
+                :workshop-name="workshopName"
             />
         </div>
     </div>

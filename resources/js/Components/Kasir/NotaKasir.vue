@@ -8,42 +8,25 @@ import {
     ChevronRight,
     FileText,
 } from 'lucide-vue-next'
+import NotaThermal from './NotaThermal.vue'
+
+const props = defineProps({
+    workshopName: { type: String, default: 'Bengkel' },
+    transactions: { type: Array, default: () => [] },
+})
 
 const search = ref('')
+const selectedReceipt = ref(null)
 const activeFilter = ref('Semua')
 const currentPage = ref(1)
 const perPage = ref(20)
-
-const notes = ref([
-    { code: 'KSR-000200', date: '16 November 2026', customer: 'Umum', items: 1, total: 985000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000199', date: '16 November 2026', customer: 'Umum', items: 1, total: 985000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000198', date: '12 November 2026', customer: 'Umum', items: 1, total: 138750, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000197', date: '10 November 2026', customer: 'Umum', items: 1, total: 125000, unpaid: 0, status: 'Belum selesai' },
-    { code: 'KSR-000196', date: '10 November 2026', customer: 'Umum', items: 1, total: 125000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000195', date: '10 November 2026', customer: 'Umum', items: 1, total: 125000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000194', date: '04 November 2026', customer: 'Umum', items: 1, total: 125000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000193', date: '04 November 2026', customer: 'Umum', items: 1, total: 125000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000192', date: '04 November 2026', customer: 'Umum', items: 1, total: 125000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000191', date: '04 November 2026', customer: 'Umum', items: 1, total: 125000, unpaid: 0, status: 'Belum selesai' },
-    { code: 'KSR-000190', date: '04 November 2026', customer: 'Umum', items: 1, total: 125000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000189', date: '04 November 2026', customer: 'Umum', items: 1, total: 985000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000188', date: '02 November 2026', customer: 'Umum', items: 2, total: 1110000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000187', date: '02 November 2026', customer: 'Umum', items: 1, total: 985000, unpaid: 0, status: 'Belum selesai' },
-    { code: 'KSR-000186', date: '30 Oktober 2026', customer: 'Umum', items: 1, total: 12500000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000185', date: '30 Oktober 2026', customer: 'Umum', items: 1, total: 5910000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000184', date: '30 Oktober 2026', customer: 'Umum', items: 1, total: 1580000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000183', date: '23 Oktober 2026', customer: 'Umum', items: 1, total: 95000, unpaid: 0, status: 'Lunas' },
-    { code: 'KSR-000182', date: '23 Oktober 2026', customer: 'Umum', items: 2, total: 220000, unpaid: 0, status: 'Belum selesai' },
-    { code: 'KSR-000181', date: '23 Oktober 2026', customer: 'Umum', items: 2, total: 220000, unpaid: 0, status: 'Belum selesai' },
+const notes = computed(() => props.transactions)
+const filters = computed(() => [
+    { name: 'Semua', count: notes.value.length },
+    { name: 'Belum selesai', count: notes.value.filter(note => note.status === 'Belum selesai').length },
+    { name: 'Belum dibayar', count: notes.value.filter(note => note.unpaid > 0).length },
+    { name: 'Lunas', count: notes.value.filter(note => note.status === 'Lunas').length },
 ])
-
-const filters = [
-    { name: 'Semua', count: 200 },
-    { name: 'Belum selesai', count: 6 },
-    { name: 'Belum dibayar', count: 0 },
-    { name: 'Lunas', count: 194 },
-    { name: 'Dibatalkan', count: 0 },
-]
 
 const filteredNotes = computed(() => {
     return notes.value.filter(note => {
@@ -84,6 +67,30 @@ const changeFilter = (filter) => {
 const changeSearch = () => {
     currentPage.value = 1
 }
+
+const openReceipt = (note) => {
+    selectedReceipt.value = {
+        workshop: props.workshopName,
+        code: note.code,
+        date: note.date,
+        status: note.status,
+        customer: note.customer,
+        phone: note.phone,
+        plate: note.plate,
+        items: note.items.map(item => ({
+            ...item,
+            subtotal: item.subtotal ?? item.price * item.quantity,
+        })),
+        subtotal: note.subtotal,
+        discount: note.discount,
+        tax: note.tax,
+        total: note.total,
+        method: note.methodLabel,
+        account: note.accountLabel,
+        received: note.received,
+        change: note.change,
+    }
+}
 </script>
 
 <template>
@@ -93,27 +100,24 @@ const changeSearch = () => {
         <section class="flex flex-wrap items-center gap-3">
             <div class="rounded-xl border border-[#e8eee8] bg-white px-4 py-3 shadow-sm">
                 <p class="text-sm text-slate-500">Total nota</p>
-                <p class="mt-1 text-xl font-bold text-slate-800">200</p>
+                <p class="mt-1 text-xl font-bold text-slate-800">{{ notes.length }}</p>
             </div>
 
             <div class="rounded-xl border border-[#e8eee8] bg-white px-4 py-3 shadow-sm">
                 <p class="text-sm text-slate-500">Belum selesai</p>
-                <p class="mt-1 text-xl font-bold text-amber-600">6</p>
+                <p class="mt-1 text-xl font-bold text-amber-600">{{ filters[1].count }}</p>
             </div>
 
             <div class="rounded-xl border border-[#e8eee8] bg-white px-4 py-3 shadow-sm">
                 <p class="text-sm text-slate-500">Belum dibayar</p>
-                <p class="mt-1 text-xl font-bold text-slate-800">0</p>
+                <p class="mt-1 text-xl font-bold text-slate-800">{{ filters[2].count }}</p>
             </div>
         </section>
 
         <p class="flex items-start gap-2 text-sm leading-relaxed text-slate-500">
             <Info class="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
             <span>
-                Nota yang belum dibayar juga tercatat sebagai tagihan pelanggan:
-                <span class="font-semibold text-emerald-700">
-                    Pelanggan › Tagihan › Nota Belum Lunas.
-                </span>
+                Nota belum dibayar tetap tersimpan dan bisa dilanjutkan kembali dari tab Kasir Cepat.
             </span>
         </p>
 
@@ -208,7 +212,7 @@ const changeSearch = () => {
                             </td>
 
                             <td class="px-4 py-5 text-slate-600">
-                                {{ note.items }} barang
+                                {{ note.items.length }} barang
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-5 text-right font-semibold text-slate-700">
@@ -239,7 +243,11 @@ const changeSearch = () => {
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-5 text-right">
-                                <button class="inline-flex items-center gap-2 font-semibold text-emerald-700 transition hover:text-emerald-900">
+                                <button
+                                    type="button"
+                                    @click="openReceipt(note)"
+                                    class="inline-flex items-center gap-2 font-semibold text-emerald-700 transition hover:text-emerald-900"
+                                >
                                     <FileText class="h-4 w-4" />
                                     Lihat nota
                                 </button>
@@ -315,6 +323,12 @@ const changeSearch = () => {
                 </div>
             </div>
         </section>
+
+        <NotaThermal
+            v-if="selectedReceipt"
+            :receipt="selectedReceipt"
+            @close="selectedReceipt = null"
+        />
     </div>
 </template>
 
